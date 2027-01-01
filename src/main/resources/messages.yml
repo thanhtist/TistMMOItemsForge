@@ -126,7 +126,7 @@ placeholders:
   downgrade-risk:
     none: "&aKhông"
     protected: "&bCó (Đã được bảo hộ)"
-    yes: "&cCó (-%amount% cấp)"
+    "yes": "&cCó (-%amount% cấp)"
 
   # Hiển thị cho placeholder %material_status%
   material-status:
@@ -137,8 +137,8 @@ placeholders:
 
   # Hiển thị cho placeholder %material_required% trong GUI Đục Lỗ
   material-required:
-    yes: "&eCó"
-    no: "&aKhông yêu cầu"
+    "yes": "&eCó"
+    "no": "&aKhông yêu cầu"
 
   # Hiển thị cho placeholder %selected_socket% trong GUI Khảm Ngọc
   selected-socket:

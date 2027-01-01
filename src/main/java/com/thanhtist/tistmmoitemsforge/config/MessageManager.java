@@ -73,12 +73,29 @@ public final class MessageManager {
 
     /**
      * Reads a customizable placeholder text from `messages.yml -> placeholders.<subPath>`.
+     * Safely handles YAML 1.1 boolean keys where unquoted `yes:` / `no:` are parsed by SnakeYAML as `true` / `false`.
      */
     public String getPlaceholder(String subPath, String fallback) {
         if (yaml == null || subPath == null || subPath.isBlank()) {
             return fallback;
         }
-        return yaml.getString("placeholders." + subPath, fallback);
+        String fullPath = "placeholders." + subPath;
+        String direct = yaml.getString(fullPath);
+        if (direct != null) {
+            return direct;
+        }
+        if (subPath.endsWith(".yes")) {
+            String boolKey = yaml.getString("placeholders." + subPath.substring(0, subPath.length() - 4) + ".true");
+            if (boolKey != null) {
+                return boolKey;
+            }
+        } else if (subPath.endsWith(".no")) {
+            String boolKey = yaml.getString("placeholders." + subPath.substring(0, subPath.length() - 3) + ".false");
+            if (boolKey != null) {
+                return boolKey;
+            }
+        }
+        return fallback;
     }
 
     /**
