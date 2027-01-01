@@ -343,13 +343,35 @@ public final class MMOItemsHook {
         return built;
     }
 
+    public ItemStack addEmptySocket(ItemStack original, String configuredColor) {
+        return addEmptySockets(original, 1, configuredColor);
+    }
+
+    public int getCurrentUpgradeLevel(ItemStack stack) {
+        LiveMMOItem live = toLiveMMOItem(stack);
+        UpgradeData data = getUpgradeData(live);
+        return data != null ? Math.max(0, data.getLevel()) : 0;
+    }
+
+    public int getEmptySocketCount(ItemStack stack) {
+        LiveMMOItem live = toLiveMMOItem(stack);
+        GemSocketsData data = getGemSocketsData(live);
+        return data != null ? data.getEmptySlots().size() : 0;
+    }
+
+    public int getFilledSocketCount(ItemStack stack) {
+        LiveMMOItem live = toLiveMMOItem(stack);
+        GemSocketsData data = getGemSocketsData(live);
+        return data != null ? data.getGems().size() : 0;
+    }
+
     /**
-     * Adds one empty socket to an MMOItem via official GemSocketsData API without altering
+     * Adds `count` empty sockets to an MMOItem via official GemSocketsData API without altering
      * existing upgrades, gemstones, modifiers, or NBT data.
      */
-    public ItemStack addEmptySocket(ItemStack original, String configuredColor) {
-        if (original == null || original.getType().isAir()) {
-            return null;
+    public ItemStack addEmptySockets(ItemStack original, int count, String configuredColor) {
+        if (original == null || original.getType().isAir() || count <= 0) {
+            return original != null ? original.clone() : null;
         }
         ItemStack working = original.clone();
         LiveMMOItem live = toLiveMMOItem(working);
@@ -363,7 +385,9 @@ public final class MMOItemsHook {
         }
 
         String internalColor = resolveSocketColorName(configuredColor);
-        socketData.addEmptySlot(internalColor);
+        for (int i = 0; i < count; i++) {
+            socketData.addEmptySlot(internalColor);
+        }
         live.setData(ItemStats.GEM_SOCKETS, socketData);
 
         ItemStack built = live.newBuilder().build();
@@ -372,6 +396,57 @@ public final class MMOItemsHook {
         }
         built.setAmount(original.getAmount());
         return built;
+    }
+
+    /**
+     * Removes up to `count` empty sockets from an MMOItem without touching any already-socketed Gem Stones.
+     */
+    public ItemStack removeEmptySockets(ItemStack original, int count) {
+        if (original == null || original.getType().isAir() || count <= 0) {
+            return original != null ? original.clone() : null;
+        }
+        ItemStack working = original.clone();
+        LiveMMOItem live = toLiveMMOItem(working);
+        if (live == null) {
+            return null;
+        }
+
+        GemSocketsData socketData = getGemSocketsData(live);
+        if (socketData == null || socketData.getEmptySlots().isEmpty()) {
+            return original.clone();
+        }
+
+        List<String> emptySlots = socketData.getEmptySlots();
+        int toRemove = Math.min(count, emptySlots.size());
+        for (int i = 0; i < toRemove; i++) {
+            emptySlots.remove(emptySlots.size() - 1);
+        }
+        live.setData(ItemStats.GEM_SOCKETS, socketData);
+
+        ItemStack built = live.newBuilder().build();
+        if (built == null || built.getType().isAir()) {
+            return null;
+        }
+        built.setAmount(original.getAmount());
+        return built;
+    }
+
+    /**
+     * Sets the exact number of empty sockets on an MMOItem (preserving all already-socketed Gem Stones).
+     */
+    public ItemStack setEmptySockets(ItemStack original, int targetEmptyCount, String configuredColor) {
+        if (original == null || original.getType().isAir()) {
+            return null;
+        }
+        int safeTarget = Math.max(0, targetEmptyCount);
+        int currentEmpty = getEmptySocketCount(original);
+        if (safeTarget > currentEmpty) {
+            return addEmptySockets(original, safeTarget - currentEmpty, configuredColor);
+        }
+        if (safeTarget < currentEmpty) {
+            return removeEmptySockets(original, currentEmpty - safeTarget);
+        }
+        return original.clone();
     }
 
     /**

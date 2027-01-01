@@ -12,6 +12,20 @@ general:
   validate-mmoitems-on-load: true
 
 # ==============================================================
+# Custom Commands for Opening GUIs (No Permission Required)
+# ==============================================================
+# Lệnh tùy chỉnh để mở nhanh từng GUI (không cần ghi dấu /).
+# Cập nhật ngay lập tức khi chạy /tistforge reload.
+commands:
+  upgrade:
+    - "nangcap"
+    - "cuonghoa"
+  socket:
+    - "duclo"
+  gemstone:
+    - "khamngoc"
+
+# ==============================================================
 # Economy Integration (Vault)
 # ==============================================================
 economy:

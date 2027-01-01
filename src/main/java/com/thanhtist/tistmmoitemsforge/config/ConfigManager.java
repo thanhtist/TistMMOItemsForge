@@ -1,6 +1,7 @@
 package com.thanhtist.tistmmoitemsforge.config;
 
 import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
+import com.thanhtist.tistmmoitemsforge.model.ForgeMenuType;
 import com.thanhtist.tistmmoitemsforge.model.MMOItemRef;
 import com.thanhtist.tistmmoitemsforge.util.EffectUtil;
 import org.bukkit.configuration.ConfigurationSection;
@@ -10,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -59,6 +61,7 @@ public final class ConfigManager {
     private boolean debug;
     private long confirmCooldownMs;
     private boolean validateMmoItemsOnLoad;
+    private final Map<ForgeMenuType, List<String>> customGuiCommands = new EnumMap<>(ForgeMenuType.class);
     private boolean economyEnabled;
     private String economyFormat;
     private String economySuffix;
@@ -177,6 +180,11 @@ public final class ConfigManager {
         this.debug = yaml.getBoolean("general.debug", false);
         this.confirmCooldownMs = Math.max(100L, yaml.getLong("general.confirm-cooldown-ms", 800L));
         this.validateMmoItemsOnLoad = yaml.getBoolean("general.validate-mmoitems-on-load", true);
+
+        this.customGuiCommands.clear();
+        this.customGuiCommands.put(ForgeMenuType.UPGRADE, readCommandList(yaml, "commands.upgrade"));
+        this.customGuiCommands.put(ForgeMenuType.SOCKET, readCommandList(yaml, "commands.socket"));
+        this.customGuiCommands.put(ForgeMenuType.GEMSTONE, readCommandList(yaml, "commands.gemstone"));
 
         this.economyEnabled = yaml.getBoolean("economy.enabled", true);
         this.economyFormat = yaml.getString("economy.format", "#,###");
@@ -452,7 +460,28 @@ public final class ConfigManager {
         return Math.max(0.0, Math.min(100.0, value));
     }
 
+    private static List<String> readCommandList(YamlConfiguration yaml, String path) {
+        if (yaml.isList(path)) {
+            List<String> out = new ArrayList<>();
+            for (String s : yaml.getStringList(path)) {
+                if (s != null && !s.isBlank()) {
+                    out.add(s.trim());
+                }
+            }
+            return Collections.unmodifiableList(out);
+        }
+        String single = yaml.getString(path, "");
+        if (single != null && !single.isBlank()) {
+            return List.of(single.trim());
+        }
+        return Collections.emptyList();
+    }
+
     // --- Getters ---
+
+    public Map<ForgeMenuType, List<String>> getCustomGuiCommands() {
+        return Collections.unmodifiableMap(customGuiCommands);
+    }
 
     public boolean isDebug() {
         return debug;
@@ -506,6 +535,20 @@ public final class ConfigManager {
         if (upgradeTemplateMode != TemplateMode.FALLBACK || typeId == null || typeId.isBlank()) {
             return null;
         }
+        return resolveMappedFallbackTemplate(typeId);
+    }
+
+    /**
+     * Resolves a fallback template for admin commands regardless of STRICT/FALLBACK mode.
+     */
+    public String resolveAdminFallbackUpgradeTemplate(String typeId) {
+        if (typeId == null || typeId.isBlank()) {
+            return null;
+        }
+        return resolveMappedFallbackTemplate(typeId);
+    }
+
+    private String resolveMappedFallbackTemplate(String typeId) {
         String upper = typeId.trim().toUpperCase(Locale.ROOT);
         if (upgradeFallbackBlockedTypes.contains(upper)) {
             return null;

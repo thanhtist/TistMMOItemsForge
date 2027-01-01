@@ -1,6 +1,7 @@
 package com.thanhtist.tistmmoitemsforge;
 
 import com.thanhtist.tistmmoitemsforge.animation.AnimationManager;
+import com.thanhtist.tistmmoitemsforge.command.CustomCommandManager;
 import com.thanhtist.tistmmoitemsforge.command.ForgeCommand;
 import com.thanhtist.tistmmoitemsforge.config.ConfigManager;
 import com.thanhtist.tistmmoitemsforge.config.MessageManager;
@@ -39,6 +40,7 @@ public final class TistMMOItemsForge extends JavaPlugin {
     private GemstoneManager gemstoneManager;
     private GemstoneProcessor gemstoneProcessor;
     private MenuManager menuManager;
+    private CustomCommandManager customCommandManager;
 
     private boolean initialized = false;
 
@@ -111,6 +113,10 @@ public final class TistMMOItemsForge extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
 
+        // 7. Register configurable custom GUI commands from config.yml
+        this.customCommandManager = new CustomCommandManager(this);
+        this.customCommandManager.syncFromConfig();
+
         this.initialized = true;
         getLogger().info("TistMMOItemsForge v" + getPluginMeta().getVersion() + " enabled successfully!");
         getLogger().info("============================================================");
@@ -118,6 +124,9 @@ public final class TistMMOItemsForge extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (customCommandManager != null) {
+            customCommandManager.unregisterAll(false);
+        }
         if (initialized && menuManager != null) {
             menuManager.closeAllSafely();
         }
@@ -134,6 +143,9 @@ public final class TistMMOItemsForge extends JavaPlugin {
             }
             configManager.reload(mmoItemsHook);
             messageManager.reload();
+            if (customCommandManager != null) {
+                customCommandManager.syncFromConfig();
+            }
             PlaceholderHook.init();
             if (!vaultHook.isReady()) {
                 vaultHook.hook();

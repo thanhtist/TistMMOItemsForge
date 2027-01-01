@@ -14,34 +14,13 @@ softdepend:
 
 commands:
   tistforge:
-    description: Open TistMMOItemsForge GUIs or reload configuration.
+    description: Open TistMMOItemsForge GUIs or run admin/reload commands.
     aliases:
       - tforge
       - mmoitemsforge
-    usage: /tistforge <upgrade|socket|gemstone|reload>
+    usage: /tistforge <upgrade|socket|gemstone|admin|reload>
 
 permissions:
-  tistmmoitemsforge.use:
-    description: Base permission to use the /tistforge command.
-    default: true
-  tistmmoitemsforge.upgrade:
-    description: Allow opening and using the Equipment Upgrade GUI.
-    default: true
-  tistmmoitemsforge.socket:
-    description: Allow opening and using the Gem Socketing GUI.
-    default: true
-  tistmmoitemsforge.gemstone:
-    description: Allow opening and using the Gem Insertion GUI.
-    default: true
-  tistmmoitemsforge.reload:
-    description: Allow reloading TistMMOItemsForge configuration files.
-    default: op
   tistmmoitemsforge.admin:
-    description: Full administrative access to TistMMOItemsForge.
+    description: Required permission for /tistforge admin and /tistforge reload commands.
     default: op
-    children:
-      tistmmoitemsforge.use: true
-      tistmmoitemsforge.upgrade: true
-      tistmmoitemsforge.socket: true
-      tistmmoitemsforge.gemstone: true
-      tistmmoitemsforge.reload: true
