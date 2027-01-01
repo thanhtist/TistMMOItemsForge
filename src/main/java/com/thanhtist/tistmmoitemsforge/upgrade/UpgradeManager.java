@@ -16,6 +16,8 @@ import java.util.Map;
 
 /**
  * Validates upgrade inputs and produces live preview metadata for the Upgrade GUI.
+ * Always evaluates equipment stats, chance, and cost BEFORE reporting optional/material errors
+ * so the GUI never displays misleading "0%" or "Miễn phí" values.
  */
 public final class UpgradeManager {
 
@@ -66,7 +68,7 @@ public final class UpgradeManager {
         ph.put("%base_chance%", "0");
         ph.put("%lucky_bonus%", "0");
         ph.put("%total_chance%", "0");
-        ph.put("%cost%", economy.format(0.0));
+        ph.put("%cost%", "&7Chưa xác định");
         ph.put("%balance%", economy.formatBalance(player));
         ph.put("%downgrade_risk%", "&aKhông");
         ph.put("%downgrade_amount%", String.valueOf(config.getDowngradeAmount()));
@@ -74,53 +76,57 @@ public final class UpgradeManager {
         ph.put("%material_status%", "&cThiếu nguyên liệu");
         ph.put("%req_amount%", "1");
         ph.put("%cur_amount%", "0");
-        ph.put("%status%", "&7Đặt trang bị cần nâng cấp");
+        ph.put("%status%", "&7Đặt vật phẩm cần nâng cấp");
 
-        // Validate optional protection scroll first so player gets immediate feedback
+        // 1. Evaluate optional Lucky Stone (never required if empty)
+        double luckyBonus = 0.0;
+        int reqLuckyAmt = 0;
+        String luckyErrorKey = null;
+        String luckyErrorStatus = null;
+        if (!ItemStackUtil.isEmpty(luckyItem)) {
+            MMOItemRef luckyRef = mmoItems.isMMOItem(luckyItem)
+                    ? config.matchLuckyStone(mmoItems.getTypeId(luckyItem), mmoItems.getItemId(luckyItem))
+                    : null;
+            if (luckyRef == null) {
+                luckyErrorKey = "upgrade.invalid-lucky-stone";
+                luckyErrorStatus = "&cĐá may mắn không hợp lệ";
+            } else if (luckyItem.getAmount() < luckyRef.amount()) {
+                luckyErrorKey = "upgrade.not-enough-lucky-stone";
+                luckyErrorStatus = "&cKhông đủ đá may mắn";
+            } else {
+                luckyBonus = luckyRef.bonusChance();
+                reqLuckyAmt = luckyRef.amount();
+                ph.put("%lucky_bonus%", TextUtil.formatChance(luckyBonus));
+            }
+        }
+
+        // 2. Evaluate optional Protection Scroll (never required if empty)
         boolean hasValidProtection = false;
         int reqProtectAmt = 0;
+        String protectErrorKey = null;
+        String protectErrorStatus = null;
         if (!ItemStackUtil.isEmpty(protectionItem)) {
             MMOItemRef protectRef = mmoItems.isMMOItem(protectionItem)
                     ? config.matchProtectionScroll(mmoItems.getTypeId(protectionItem), mmoItems.getItemId(protectionItem))
                     : null;
             if (protectRef == null) {
                 ph.put("%protection_status%", "&cKhông hợp lệ");
-                ph.put("%status%", "&cBùa bảo hộ không hợp lệ");
-                return invalid("upgrade.invalid-protection-scroll", ph);
-            }
-            if (protectionItem.getAmount() < protectRef.amount()) {
+                protectErrorKey = "upgrade.invalid-protection-scroll";
+                protectErrorStatus = "&cBùa bảo hộ không hợp lệ";
+            } else if (protectionItem.getAmount() < protectRef.amount()) {
                 ph.put("%protection_status%", "&cKhông đủ (" + protectionItem.getAmount() + "/" + protectRef.amount() + ")");
-                ph.put("%status%", "&cKhông đủ bùa bảo hộ");
-                return invalid("upgrade.not-enough-protection-scroll", ph);
+                protectErrorKey = "upgrade.not-enough-protection-scroll";
+                protectErrorStatus = "&cKhông đủ bùa bảo hộ";
+            } else {
+                hasValidProtection = true;
+                reqProtectAmt = protectRef.amount();
+                ph.put("%protection_status%", "&bĐã kích hoạt");
             }
-            hasValidProtection = true;
-            reqProtectAmt = protectRef.amount();
-            ph.put("%protection_status%", "&bĐã kích hoạt");
         }
 
-        // Validate optional lucky stone
-        double luckyBonus = 0.0;
-        int reqLuckyAmt = 0;
-        if (!ItemStackUtil.isEmpty(luckyItem)) {
-            MMOItemRef luckyRef = mmoItems.isMMOItem(luckyItem)
-                    ? config.matchLuckyStone(mmoItems.getTypeId(luckyItem), mmoItems.getItemId(luckyItem))
-                    : null;
-            if (luckyRef == null) {
-                ph.put("%status%", "&cĐá may mắn không hợp lệ");
-                return invalid("upgrade.invalid-lucky-stone", ph);
-            }
-            if (luckyItem.getAmount() < luckyRef.amount()) {
-                ph.put("%status%", "&cKhông đủ đá may mắn");
-                return invalid("upgrade.not-enough-lucky-stone", ph);
-            }
-            luckyBonus = luckyRef.bonusChance();
-            reqLuckyAmt = luckyRef.amount();
-            ph.put("%lucky_bonus%", TextUtil.formatChance(luckyBonus));
-        }
-
-        // Validate equipment item
+        // 3. Evaluate target equipment item FIRST so level, chance, cost, and preview always populate
         if (ItemStackUtil.isEmpty(targetItem)) {
-            ph.put("%status%", "&7Hãy đặt trang bị cần nâng cấp");
+            ph.put("%status%", "&7Hãy đặt vật phẩm cần nâng cấp");
             return invalid("upgrade.missing-item", ph);
         }
         if (targetItem.getAmount() != 1) {
@@ -151,6 +157,7 @@ public final class UpgradeManager {
 
         if (currentLevel >= effectiveMax) {
             ph.put("%next_level%", "MAX");
+            ph.put("%cost%", "&7—");
             ph.put("%status%", "&6Đã đạt cấp nâng cấp tối đa!");
             return invalid("upgrade.max-level-reached", ph);
         }
@@ -174,44 +181,64 @@ public final class UpgradeManager {
 
         ItemStack previewStack = buildPreviewItem ? mmoItems.applyUpgradeLevel(targetItem, nextLevel) : null;
 
-        // Validate upgrade material strictly by MMOItems Type + ID
+        // 4. Evaluate required upgrade material strictly by MMOItems Type + ID
+        int reqMatAmt = config.getUpgradeMaterialAmount(currentLevel, null);
+        int curMatAmt = 0;
+        String matErrorKey = null;
+        String matErrorStatus = null;
+
         if (ItemStackUtil.isEmpty(materialItem)) {
-            int reqHint = config.getUpgradeMaterialAmount(currentLevel, null);
-            ph.put("%req_amount%", String.valueOf(reqHint));
+            ph.put("%req_amount%", String.valueOf(reqMatAmt));
             ph.put("%cur_amount%", "0");
             ph.put("%material_status%", "&cThiếu nguyên liệu");
-            ph.put("%status%", "&eHãy đặt nguyên liệu nâng cấp");
-            return new UpgradePreview(false, "upgrade.missing-material", ph, previewStack,
-                    currentLevel, nextLevel, effectiveMax, minLevelFloor, reqHint, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+            matErrorKey = "upgrade.missing-material";
+            matErrorStatus = "&eHãy đặt nguyên liệu nâng cấp";
+        } else {
+            MMOItemRef matRef = mmoItems.isMMOItem(materialItem)
+                    ? config.matchUpgradeMaterial(mmoItems.getTypeId(materialItem), mmoItems.getItemId(materialItem))
+                    : null;
+            if (matRef == null) {
+                ph.put("%req_amount%", String.valueOf(reqMatAmt));
+                ph.put("%cur_amount%", "0");
+                ph.put("%material_status%", "&cKhông hợp lệ");
+                matErrorKey = "upgrade.invalid-material";
+                matErrorStatus = "&cNguyên liệu nâng cấp không hợp lệ";
+            } else {
+                reqMatAmt = config.getUpgradeMaterialAmount(currentLevel, matRef);
+                curMatAmt = materialItem.getAmount();
+                ph.put("%req_amount%", String.valueOf(reqMatAmt));
+                ph.put("%cur_amount%", String.valueOf(curMatAmt));
+                if (curMatAmt < reqMatAmt) {
+                    ph.put("%material_status%", "&cThiếu (" + curMatAmt + "/" + reqMatAmt + ")");
+                    matErrorKey = "upgrade.not-enough-material";
+                    matErrorStatus = "&cKhông đủ nguyên liệu (" + curMatAmt + "/" + reqMatAmt + ")";
+                } else {
+                    ph.put("%material_status%", "&aĐủ (" + curMatAmt + "/" + reqMatAmt + ")");
+                }
+            }
         }
 
-        MMOItemRef matRef = mmoItems.isMMOItem(materialItem)
-                ? config.matchUpgradeMaterial(mmoItems.getTypeId(materialItem), mmoItems.getItemId(materialItem))
-                : null;
-        if (matRef == null) {
-            ph.put("%material_status%", "&cKhông hợp lệ");
-            ph.put("%status%", "&cNguyên liệu nâng cấp không hợp lệ");
-            return new UpgradePreview(false, "upgrade.invalid-material", ph, previewStack,
-                    currentLevel, nextLevel, effectiveMax, minLevelFloor, 1, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
-        }
-
-        int reqMatAmt = config.getUpgradeMaterialAmount(currentLevel, matRef);
-        int curMatAmt = materialItem.getAmount();
-        ph.put("%req_amount%", String.valueOf(reqMatAmt));
-        ph.put("%cur_amount%", String.valueOf(curMatAmt));
-
-        if (curMatAmt < reqMatAmt) {
-            ph.put("%material_status%", "&cThiếu (" + curMatAmt + "/" + reqMatAmt + ")");
-            ph.put("%status%", "&cKhông đủ nguyên liệu (" + curMatAmt + "/" + reqMatAmt + ")");
-            return new UpgradePreview(false, "upgrade.not-enough-material", ph, previewStack,
+        // Report first blocking error while keeping ALL accurate stats, cost, and preview intact!
+        if (matErrorKey != null) {
+            ph.put("%status%", matErrorStatus);
+            return new UpgradePreview(false, matErrorKey, ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
                     baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
         }
-        ph.put("%material_status%", "&aĐủ (" + curMatAmt + "/" + reqMatAmt + ")");
+        if (luckyErrorKey != null) {
+            ph.put("%status%", luckyErrorStatus);
+            return new UpgradePreview(false, luckyErrorKey, ph, previewStack,
+                    currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+        }
+        if (protectErrorKey != null) {
+            ph.put("%status%", protectErrorStatus);
+            return new UpgradePreview(false, protectErrorKey, ph, previewStack,
+                    currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+        }
 
-        // Validate economy (fail-closed if Vault/Economy missing while enabled)
+        // 5. Evaluate economy (fail-closed if Vault/Economy missing while enabled)
         if (!economy.isAvailableForFeature(config.isUpgradeEconomyEnabled(), cost)) {
             ph.put("%status%", "&cHệ thống tiền tệ chưa sẵn sàng");
             return new UpgradePreview(false, "general.economy-unavailable", ph, previewStack,

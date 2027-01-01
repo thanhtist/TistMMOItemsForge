@@ -8,17 +8,22 @@ import com.thanhtist.tistmmoitemsforge.util.ItemStackUtil;
 import com.thanhtist.tistmmoitemsforge.util.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Abstract base class for Upgrade, Socket, and Gemstone GUIs.
- * Provides shared DeluxeMenus-style rendering, safe item return, and anti-exploit slot locking.
+ * Uses a dedicated `placedItems` map so empty input slots display customizable placeholder
+ * icons (name + lore) directly inside the slot, and players drop/swap items right onto that slot
+ * with zero risk of stealing or duplicating placeholder icons.
  */
 public abstract class ForgeMenu {
 
@@ -28,6 +33,12 @@ public abstract class ForgeMenu {
     protected final ForgeMenuType menuType;
     protected final ForgeInventoryHolder holder;
     protected final Inventory inventory;
+
+    /**
+     * Authoritative storage of real player-placed ItemStacks per input slot.
+     * Placeholder icons are rendered visually only and are NEVER stored in this map.
+     */
+    protected final Map<Integer, ItemStack> placedItems = new HashMap<>();
 
     protected boolean locked = false;
     protected boolean closed = false;
@@ -48,6 +59,11 @@ public abstract class ForgeMenu {
 
     public abstract Set<Integer> getInputSlots();
 
+    /**
+     * Returns the button key in menus/*.yml used as the visual placeholder when `slot` is empty.
+     */
+    protected abstract String getPlaceholderButtonKey(int slot);
+
     public abstract void render();
 
     public abstract void handleButtonClick(int slot);
@@ -56,6 +72,12 @@ public abstract class ForgeMenu {
      * Attempts to route a shift-clicked item from the player's inventory into an empty input slot.
      */
     public abstract boolean handleShiftInsert(int playerInventorySlot, ItemStack stack);
+
+    /**
+     * Optional hook called whenever a player modifies the contents of an input slot.
+     */
+    protected void onInputSlotChanged(int slot) {
+    }
 
     public void open() {
         render();
@@ -92,37 +114,134 @@ public abstract class ForgeMenu {
     }
 
     /**
-     * Safely returns a single input slot's item back to the player (used for Shift-Click on input slot).
+     * Handles placing, picking up, splitting, stacking, and swapping items directly on a
+     * placeholder-backed input slot. Caller must have cancelled the raw InventoryClickEvent.
+     */
+    public void handleInputSlotClick(InventoryClickEvent event) {
+        if (locked) {
+            return;
+        }
+        int slot = event.getRawSlot();
+        if (!isInputSlot(slot)) {
+            return;
+        }
+
+        if (event.isShiftClick()) {
+            quickReturnInputSlot(slot);
+            return;
+        }
+
+        ClickType click = event.getClick();
+        if (click != ClickType.LEFT && click != ClickType.RIGHT) {
+            return;
+        }
+
+        ItemStack cursor = player.getItemOnCursor();
+        boolean hasCursor = !ItemStackUtil.isEmpty(cursor);
+        ItemStack current = placedItems.get(slot);
+        boolean hasCurrent = !ItemStackUtil.isEmpty(current);
+
+        if (!hasCursor && !hasCurrent) {
+            // Clicked an empty placeholder slot with empty cursor -> do nothing
+            return;
+        }
+
+        if (!hasCursor) {
+            // Picking up item from slot onto cursor
+            if (click == ClickType.LEFT) {
+                placedItems.remove(slot);
+                player.setItemOnCursor(current.clone());
+            } else {
+                // RIGHT click: pick up half (ceil)
+                int takeAmt = (current.getAmount() + 1) / 2;
+                int remainAmt = current.getAmount() - takeAmt;
+                ItemStack taken = current.clone();
+                taken.setAmount(takeAmt);
+                if (remainAmt <= 0) {
+                    placedItems.remove(slot);
+                } else {
+                    ItemStack rem = current.clone();
+                    rem.setAmount(remainAmt);
+                    placedItems.put(slot, rem);
+                }
+                player.setItemOnCursor(taken);
+            }
+            onInputSlotChanged(slot);
+            render();
+            return;
+        }
+
+        if (!hasCurrent) {
+            // Placing item from cursor directly onto an empty placeholder slot
+            if (click == ClickType.LEFT) {
+                placedItems.put(slot, cursor.clone());
+                player.setItemOnCursor(null);
+            } else {
+                // RIGHT click: place 1 item from cursor
+                ItemStack one = cursor.clone();
+                one.setAmount(1);
+                placedItems.put(slot, one);
+                player.setItemOnCursor(ItemStackUtil.decrement(cursor, 1));
+            }
+            onInputSlotChanged(slot);
+            render();
+            return;
+        }
+
+        // Both cursor and slot contain real player items -> merge if similar, else swap
+        if (current.isSimilar(cursor) && current.getAmount() < current.getMaxStackSize()) {
+            int maxAdd = current.getMaxStackSize() - current.getAmount();
+            int toAdd = (click == ClickType.RIGHT) ? 1 : Math.min(maxAdd, cursor.getAmount());
+            if (toAdd > 0) {
+                ItemStack merged = current.clone();
+                merged.setAmount(current.getAmount() + toAdd);
+                placedItems.put(slot, merged);
+                player.setItemOnCursor(ItemStackUtil.decrement(cursor, toAdd));
+                onInputSlotChanged(slot);
+                render();
+            }
+            return;
+        }
+
+        // Swap slot item and cursor item
+        placedItems.put(slot, cursor.clone());
+        player.setItemOnCursor(current.clone());
+        onInputSlotChanged(slot);
+        render();
+    }
+
+    /**
+     * Safely returns a single input slot's real player item back to the player.
      */
     public void quickReturnInputSlot(int slot) {
         if (locked || !isInputSlot(slot)) {
             return;
         }
-        ItemStack stack = inventory.getItem(slot);
+        ItemStack stack = placedItems.remove(slot);
         if (ItemStackUtil.isEmpty(stack)) {
             return;
         }
-        // Clear FIRST before giving to prevent any duplication
-        inventory.setItem(slot, null);
         boolean dropped = ItemStackUtil.giveOrDrop(player, stack);
         if (dropped) {
             plugin.getMessageManager().send(player, "general.inventory-full-dropped");
         }
+        onInputSlotChanged(slot);
         render();
     }
 
     /**
-     * Atomically clears all input slots FIRST and then returns them to the player.
+     * Atomically clears all real player items from `placedItems` FIRST and returns them to the player.
+     * Placeholder icons are never returned.
      */
     public void returnAllInputItems(boolean notifyIfDropped) {
         List<ItemStack> toReturn = new ArrayList<>();
         for (int slot : getInputSlots()) {
+            ItemStack stack = placedItems.remove(slot);
+            if (!ItemStackUtil.isEmpty(stack)) {
+                toReturn.add(stack.clone());
+            }
             if (slot >= 0 && slot < inventory.getSize()) {
-                ItemStack stack = inventory.getItem(slot);
-                if (!ItemStackUtil.isEmpty(stack)) {
-                    toReturn.add(stack.clone());
-                    inventory.setItem(slot, null);
-                }
+                inventory.setItem(slot, null);
             }
         }
         boolean anyDropped = false;
@@ -139,7 +258,6 @@ public abstract class ForgeMenu {
     protected void renderStaticChrome(Map<String, String> placeholders) {
         Set<Integer> inputs = getInputSlots();
 
-        // 1. Filler on non-input slots
         MenuButtonConfig filler = menuConfig.getFiller();
         if (filler != null && filler.enabled()) {
             ItemStack fillerItem = ItemStackUtil.buildButton(filler, player, placeholders);
@@ -156,7 +274,6 @@ public abstract class ForgeMenu {
             }
         }
 
-        // 2. Decorative items
         for (MenuButtonConfig deco : menuConfig.getDecorations()) {
             if (!deco.enabled()) {
                 continue;
@@ -165,6 +282,30 @@ public abstract class ForgeMenu {
             for (int slot : deco.slots()) {
                 if (slot >= 0 && slot < inventory.getSize() && !inputs.contains(slot)) {
                     inventory.setItem(slot, decoItem);
+                }
+            }
+        }
+    }
+
+    /**
+     * Renders every input slot: shows the player's real placed item if present, or its
+     * configured placeholder icon (name + lore) if empty.
+     */
+    protected void renderInputSlots(Map<String, String> placeholders) {
+        for (int slot : getInputSlots()) {
+            if (slot < 0 || slot >= inventory.getSize()) {
+                continue;
+            }
+            ItemStack placed = placedItems.get(slot);
+            if (!ItemStackUtil.isEmpty(placed)) {
+                inventory.setItem(slot, placed);
+            } else {
+                String placeholderKey = getPlaceholderButtonKey(slot);
+                MenuButtonConfig placeholderBtn = placeholderKey != null ? menuConfig.getButton(placeholderKey) : null;
+                if (placeholderBtn != null && placeholderBtn.enabled()) {
+                    inventory.setItem(slot, ItemStackUtil.buildButton(placeholderBtn, player, placeholders));
+                } else {
+                    inventory.setItem(slot, null);
                 }
             }
         }
@@ -204,11 +345,28 @@ public abstract class ForgeMenu {
         if (slot < 0 || slot >= inventory.getSize()) {
             return null;
         }
-        ItemStack item = inventory.getItem(slot);
+        ItemStack item = placedItems.get(slot);
         return ItemStackUtil.isEmpty(item) ? null : item;
     }
 
     protected void setSlotSafe(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= inventory.getSize()) {
+            return;
+        }
+        if (ItemStackUtil.isEmpty(stack)) {
+            placedItems.remove(slot);
+            inventory.setItem(slot, null);
+        } else {
+            ItemStack copy = stack.clone();
+            placedItems.put(slot, copy);
+            inventory.setItem(slot, copy);
+        }
+    }
+
+    /**
+     * Visual-only inventory write used while locked during animations (does not touch `placedItems`).
+     */
+    protected void setVisualSlot(int slot, ItemStack stack) {
         if (slot >= 0 && slot < inventory.getSize()) {
             inventory.setItem(slot, ItemStackUtil.isEmpty(stack) ? null : stack);
         }
@@ -218,12 +376,12 @@ public abstract class ForgeMenu {
         if (targetGuiSlot < 0 || targetGuiSlot >= inventory.getSize() || !isInputSlot(targetGuiSlot)) {
             return false;
         }
-        ItemStack existing = inventory.getItem(targetGuiSlot);
-        if (!ItemStackUtil.isEmpty(existing)) {
+        if (!ItemStackUtil.isEmpty(placedItems.get(targetGuiSlot))) {
             return false;
         }
-        inventory.setItem(targetGuiSlot, stack.clone());
+        placedItems.put(targetGuiSlot, stack.clone());
         player.getInventory().setItem(playerSlot, null);
+        onInputSlotChanged(targetGuiSlot);
         return true;
     }
 }

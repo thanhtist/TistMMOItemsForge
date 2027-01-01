@@ -16,7 +16,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Gem Socketing GUI driven entirely by menus/socket.yml and socket.yml.
+ * Gem Socketing GUI driven entirely by menus/socket.yml and socket.yml,
+ * with placeholder-in-slot icons for equipment and optional material.
  */
 public final class SocketMenu extends ForgeMenu {
 
@@ -51,6 +52,17 @@ public final class SocketMenu extends ForgeMenu {
     }
 
     @Override
+    protected String getPlaceholderButtonKey(int slot) {
+        if (slot == itemSlot) {
+            return "slot-item";
+        }
+        if (slot == materialSlot) {
+            return "slot-material";
+        }
+        return null;
+    }
+
+    @Override
     public void render() {
         if (locked) {
             return;
@@ -64,6 +76,7 @@ public final class SocketMenu extends ForgeMenu {
 
         Map<String, String> ph = preview.placeholders();
         renderStaticChrome(ph);
+        renderInputSlots(ph);
         placeButton("info", infoSlot, ph);
         placeButton(preview.valid() ? "confirm-ready" : "confirm-disabled", confirmSlot, ph);
         placeButton("cancel", menuConfig.getSlot("cancel"), ph);
@@ -129,9 +142,10 @@ public final class SocketMenu extends ForgeMenu {
         ItemStack targetSnap = targetItem.clone();
         ItemStack matSnap = materialItem != null ? materialItem.clone() : null;
 
-        setSlotSafe(itemSlot, targetSnap);
+        placedItems.clear();
+        setVisualSlot(itemSlot, targetSnap);
         if (plugin.getConfigManager().isSocketMaterialEnabled()) {
-            setSlotSafe(materialSlot, null);
+            setVisualSlot(materialSlot, null);
         }
 
         SocketResult result = plugin.getSocketProcessor().execute(player, targetSnap, matSnap, preview);
@@ -194,8 +208,9 @@ public final class SocketMenu extends ForgeMenu {
     }
 
     private void deliverDirectlyToPlayer(SocketResult result) {
+        placedItems.clear();
         for (int slot : inputSlots) {
-            setSlotSafe(slot, null);
+            setVisualSlot(slot, null);
         }
         boolean dropped = false;
         dropped |= ItemStackUtil.giveOrDrop(player, result.resultItem());

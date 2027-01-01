@@ -55,7 +55,7 @@ public final class SocketManager {
         ph.put("%max_sockets%", String.valueOf(maxSockets));
         ph.put("%socket_color%", color);
         ph.put("%chance%", TextUtil.formatChance(defaultChance));
-        ph.put("%cost%", economy.format(0.0));
+        ph.put("%cost%", "&7Chưa xác định");
         ph.put("%balance%", economy.formatBalance(player));
         ph.put("%req_amount%", "0");
         ph.put("%cur_amount%", "0");

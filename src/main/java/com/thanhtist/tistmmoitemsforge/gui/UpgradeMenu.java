@@ -17,6 +17,8 @@ import java.util.Set;
 
 /**
  * Equipment Upgrade GUI driven entirely by menus/upgrade.yml and upgrades.yml.
+ * All 4 input slots (equipment, upgrade material, lucky stone, protection scroll) are
+ * cleanly separated with built-in placeholder icons directly inside each slot.
  */
 public final class UpgradeMenu extends ForgeMenu {
 
@@ -63,6 +65,23 @@ public final class UpgradeMenu extends ForgeMenu {
     }
 
     @Override
+    protected String getPlaceholderButtonKey(int slot) {
+        if (slot == itemSlot) {
+            return "slot-item";
+        }
+        if (slot == materialSlot) {
+            return "slot-material";
+        }
+        if (slot == luckySlot) {
+            return "slot-lucky-stone";
+        }
+        if (slot == protectionSlot) {
+            return "slot-protection-scroll";
+        }
+        return null;
+    }
+
+    @Override
     public void render() {
         if (locked) {
             return;
@@ -78,6 +97,7 @@ public final class UpgradeMenu extends ForgeMenu {
 
         Map<String, String> ph = preview.placeholders();
         renderStaticChrome(ph);
+        renderInputSlots(ph);
         placeButton("info", infoSlot, ph);
         placeButton(preview.valid() ? "confirm-ready" : "confirm-disabled", confirmSlot, ph);
         placeButton("cancel", menuConfig.getSlot("cancel"), ph);
@@ -132,7 +152,7 @@ public final class UpgradeMenu extends ForgeMenu {
             return;
         }
 
-        // Re-read actual inventory contents right at confirm time (never trust stale preview)
+        // Re-read real player items right at confirm time
         ItemStack targetItem = getSlotItem(itemSlot);
         ItemStack materialItem = getSlotItem(materialSlot);
         ItemStack luckyItem = getSlotItem(luckySlot);
@@ -150,20 +170,19 @@ public final class UpgradeMenu extends ForgeMenu {
             return;
         }
 
-        // Lock GUI and snapshot inputs BEFORE clearing to prevent any concurrent modification
+        // Lock GUI and snapshot real items BEFORE clearing placedItems
         this.locked = true;
         ItemStack targetSnap = targetItem.clone();
         ItemStack matSnap = materialItem != null ? materialItem.clone() : null;
         ItemStack luckySnap = luckyItem != null ? luckyItem.clone() : null;
         ItemStack protectSnap = protectionItem != null ? protectionItem.clone() : null;
 
-        // Clear input slots during processing so nothing can be stolen/duped
-        setSlotSafe(itemSlot, targetSnap); // Display target visually while locked (clicking is blocked)
-        setSlotSafe(materialSlot, null);
-        setSlotSafe(luckySlot, null);
-        setSlotSafe(protectionSlot, null);
+        placedItems.clear();
+        setVisualSlot(itemSlot, targetSnap);
+        setVisualSlot(materialSlot, null);
+        setVisualSlot(luckySlot, null);
+        setVisualSlot(protectionSlot, null);
 
-        // Execute transaction atomically (charge economy once, roll RNG once, mutate item via MMOItems)
         UpgradeResult result = plugin.getUpgradeProcessor().execute(
                 player, targetSnap, matSnap, luckySnap, protectSnap, preview
         );
@@ -230,9 +249,9 @@ public final class UpgradeMenu extends ForgeMenu {
     }
 
     private void deliverDirectlyToPlayer(UpgradeResult result) {
-        // Clear any display copy in GUI slots first
+        placedItems.clear();
         for (int slot : inputSlots) {
-            setSlotSafe(slot, null);
+            setVisualSlot(slot, null);
         }
         boolean dropped = false;
         dropped |= ItemStackUtil.giveOrDrop(player, result.resultItem());

@@ -33,6 +33,29 @@ menu:
     lore: []
 
   buttons:
+    # Built-in placeholder icons displayed directly inside empty input slots
+    slot-item:
+      enabled: true
+      material: DIAMOND_CHESTPLATE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e&lVật Phẩm Khảm Ngọc"
+      lore:
+        - "&7Đặt trang bị MMOItems có lỗ ngọc vào đây."
+        - "&8(Click chuột trái để đặt hoặc lấy lại)"
+
+    slot-gemstone:
+      enabled: true
+      material: AMETHYST_CLUSTER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&d&lGem Stone"
+      lore:
+        - "&7Đặt viên Gem Stone MMOItems cần khảm vào đây."
+        - "&8(Click chuột trái để đặt hoặc lấy lại)"
+
     info:
       enabled: true
       material: BOOK
@@ -154,26 +177,6 @@ menu:
       glow: false
       name: " "
       lore: []
-    label_item:
-      enabled: true
-      slots: [28]
-      material: DIAMOND_CHESTPLATE
-      custom-model-data: 0
-      amount: 1
-      glow: false
-      name: "&e⬆ Ô Trang Bị"
-      lore:
-        - "&7Đặt trang bị có lỗ ngọc vào ô phía trên."
-    label_gem:
-      enabled: true
-      slots: [34]
-      material: AMETHYST_CLUSTER
-      custom-model-data: 0
-      amount: 1
-      glow: false
-      name: "&d⬆ Ô Gem Stone"
-      lore:
-        - "&7Đặt Gem Stone MMOItems vào ô phía trên."
     conduit:
       enabled: true
       slots: [20, 21, 22, 23, 24]

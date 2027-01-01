@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Gem Insertion GUI driven by menus/gemstone.yml and gemstone.yml.
- * Displays all filled & empty sockets dynamically and lets players select an empty socket to insert into.
+ * Gem Insertion GUI driven by menus/gemstone.yml and gemstone.yml,
+ * with placeholder-in-slot icons and interactive socket selection.
  */
 public final class GemstoneMenu extends ForgeMenu {
 
@@ -57,6 +57,24 @@ public final class GemstoneMenu extends ForgeMenu {
     }
 
     @Override
+    protected String getPlaceholderButtonKey(int slot) {
+        if (slot == itemSlot) {
+            return "slot-item";
+        }
+        if (slot == gemSlot) {
+            return "slot-gemstone";
+        }
+        return null;
+    }
+
+    @Override
+    protected void onInputSlotChanged(int slot) {
+        if (slot == itemSlot) {
+            this.selectedSocketIndex = -1;
+        }
+    }
+
+    @Override
     public void render() {
         if (locked) {
             return;
@@ -71,6 +89,7 @@ public final class GemstoneMenu extends ForgeMenu {
 
         Map<String, String> ph = preview.placeholders();
         renderStaticChrome(ph);
+        renderInputSlots(ph);
         renderSocketDisplaySlots(preview, ph);
 
         placeButton("info", infoSlot, ph);
@@ -128,7 +147,6 @@ public final class GemstoneMenu extends ForgeMenu {
             return tryInsertIntoSlot(playerSlot, gemSlot, stack);
         }
         if (stack.getAmount() == 1) {
-            selectedSocketIndex = -1;
             return tryInsertIntoSlot(playerSlot, itemSlot, stack);
         }
         return false;
@@ -140,7 +158,6 @@ public final class GemstoneMenu extends ForgeMenu {
             return;
         }
 
-        // Check if player clicked one of the interactive socket slots
         int socketClickIdx = socketGuiSlots.indexOf(slot);
         if (socketClickIdx >= 0) {
             handleSocketSlotSelection(socketClickIdx);
@@ -206,8 +223,9 @@ public final class GemstoneMenu extends ForgeMenu {
                 ? socketGuiSlots.get(preview.resolvedSelectedIndex())
                 : -1;
 
-        setSlotSafe(itemSlot, targetSnap);
-        setSlotSafe(gemSlot, null);
+        placedItems.clear();
+        setVisualSlot(itemSlot, targetSnap);
+        setVisualSlot(gemSlot, null);
 
         GemstoneResult result = plugin.getGemstoneProcessor().execute(player, targetSnap, gemSnap, preview);
 
@@ -260,8 +278,9 @@ public final class GemstoneMenu extends ForgeMenu {
     }
 
     private void deliverDirectlyToPlayer(GemstoneResult result) {
+        placedItems.clear();
         for (int slot : inputSlots) {
-            setSlotSafe(slot, null);
+            setVisualSlot(slot, null);
         }
         boolean dropped = false;
         dropped |= ItemStackUtil.giveOrDrop(player, result.resultItem());

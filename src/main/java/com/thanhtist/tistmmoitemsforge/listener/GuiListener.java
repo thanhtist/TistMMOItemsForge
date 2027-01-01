@@ -3,7 +3,6 @@ package com.thanhtist.tistmmoitemsforge.listener;
 import com.thanhtist.tistmmoitemsforge.TistMMOItemsForge;
 import com.thanhtist.tistmmoitemsforge.gui.ForgeInventoryHolder;
 import com.thanhtist.tistmmoitemsforge.gui.ForgeMenu;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -20,8 +19,8 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Comprehensive anti-exploit listener protecting all TistMMOItemsForge GUIs against
- * shift-click leaks, number-key swaps, offhand swaps, double-click collection, drag splits,
- * mid-animation tampering, disconnects, and deaths.
+ * placeholder theft, shift-click leaks, number-key swaps, offhand swaps, double-click collection,
+ * drag splits, mid-animation tampering, disconnects, and deaths.
  */
 public final class GuiListener implements Listener {
 
@@ -66,7 +65,6 @@ public final class GuiListener implements Listener {
                 || click == ClickType.MIDDLE
                 || action == InventoryAction.COLLECT_TO_CURSOR
                 || action == InventoryAction.HOTBAR_SWAP
-                || action == InventoryAction.HOTBAR_MOVE_AND_READD
                 || action == InventoryAction.CLONE_STACK
                 || action == InventoryAction.UNKNOWN) {
             event.setCancelled(true);
@@ -81,26 +79,15 @@ public final class GuiListener implements Listener {
             return;
         }
 
-        // Clicked in TOP (Forge GUI) inventory
+        // Clicked in TOP (Forge GUI) inventory: ALWAYS cancel raw Bukkit click so placeholders
+        // can never be stolen, and handle input slots explicitly via ForgeMenu.placedItems
         if (rawSlot < topSize) {
-            if (menu.isInputSlot(rawSlot)) {
-                if (event.isShiftClick()) {
-                    event.setCancelled(true);
-                    menu.quickReturnInputSlot(rawSlot);
-                    return;
-                }
-                // Allow standard single-cursor placement/pickup and refresh GUI next tick
-                Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!menu.isLocked() && !menu.isClosed() && player.isOnline()) {
-                        menu.render();
-                    }
-                });
-                return;
-            }
-
-            // Non-input slot in GUI -> always cancel raw click and dispatch button handler
             event.setCancelled(true);
-            menu.handleButtonClick(rawSlot);
+            if (menu.isInputSlot(rawSlot)) {
+                menu.handleInputSlotClick(event);
+            } else {
+                menu.handleButtonClick(rawSlot);
+            }
             return;
         }
 

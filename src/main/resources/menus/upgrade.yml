@@ -13,21 +13,21 @@ menu:
   title: "&#FFAA00&l⚒ &8Nâng Cấp Trang Bị"
   size: 54
 
-  # Functional slots (all customizable; set to -1 to disable optional slots)
+  # 4 separate input slots (players place items DIRECTLY onto each slot's placeholder icon)
   slots:
-    item: 20
-    material: 22
-    lucky_stone: 24
-    protection_scroll: 31
+    item: 19
+    material: 21
+    lucky_stone: 23
+    protection_scroll: 25
     preview: 13
     info: 4
     cancel: 38
     confirm: 40
     close: 42
-    # Concentric animation slots (do not overlap input slots)
-    animation_inner: [12, 14, 21, 23, 30, 32]
-    animation_ring: [10, 11, 12, 14, 15, 16, 25, 34, 33, 32, 30, 29, 28, 19]
-    animation_outer: [0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+    # Concentric animation slots (never overlap input slots)
+    animation_inner: [10, 11, 12, 14, 15, 16, 28, 29, 30, 31, 32, 33, 34]
+    animation_ring: [10, 11, 12, 14, 15, 16, 26, 35, 34, 33, 32, 31, 30, 29, 28, 27, 18]
+    animation_outer: [0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 36, 37, 39, 41, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53]
 
   filler:
     enabled: true
@@ -38,6 +38,58 @@ menu:
     lore: []
 
   buttons:
+    # ----------------------------------------------------------
+    # Built-in Placeholder Icons displayed inside empty input slots.
+    # Players click directly on these slots to place their items!
+    # ----------------------------------------------------------
+    slot-item:
+      enabled: true
+      material: IRON_SWORD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e&lVật Phẩm Nâng Cấp"
+      lore:
+        - "&7Đặt vật phẩm MMOItems cần nâng cấp vào đây."
+        - "&8(Click chuột trái để đặt hoặc lấy lại)"
+
+    slot-material:
+      enabled: true
+      material: AMETHYST_SHARD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&d&lNguyên Liệu Nâng Cấp"
+      lore:
+        - "&7Đặt nguyên liệu nâng cấp vào đây."
+        - "&7Yêu cầu hiện tại: &e%req_amount%"
+        - "&8(Bắt buộc khi tiến hành nâng cấp)"
+
+    slot-lucky-stone:
+      enabled: true
+      material: NETHER_STAR
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&b&lĐá May Mắn &7(Tùy chọn)"
+      lore:
+        - "&7Đặt đá may mắn vào đây để tăng tỷ lệ thành công."
+        - "&8(Không bắt buộc phải sử dụng)"
+
+    slot-protection-scroll:
+      enabled: true
+      material: PAPER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&a&lBùa Bảo Hộ &7(Tùy chọn)"
+      lore:
+        - "&7Đặt bùa bảo hộ vào đây để chống rớt cấp khi thất bại."
+        - "&8(Không bắt buộc phải sử dụng)"
+
+    # ----------------------------------------------------------
+    # Functional GUI Buttons
+    # ----------------------------------------------------------
     info:
       enabled: true
       material: BOOK
@@ -68,7 +120,7 @@ menu:
       glow: false
       name: "&e&lXem Trước Trang Bị"
       lore:
-        - "&7Đặt trang bị MMOItems vào ô bên trái"
+        - "&7Đặt trang bị vào ô &eVật Phẩm Nâng Cấp"
         - "&7để xem trước thông số cấp tiếp theo."
 
     confirm-ready:
@@ -121,7 +173,6 @@ menu:
       lore:
         - "&7Đóng menu và trả lại toàn bộ vật phẩm."
 
-  # Optional decorative guide markers (disabled or customized freely)
   decorations:
     border_accent:
       enabled: true
@@ -132,36 +183,3 @@ menu:
       glow: false
       name: " "
       lore: []
-    label_item:
-      enabled: true
-      slots: [11]
-      material: IRON_SWORD
-      custom-model-data: 0
-      amount: 1
-      glow: false
-      name: "&e⬇ Ô Trang Bị"
-      lore:
-        - "&7Đặt trang bị MMOItems vào ô ngay bên dưới."
-    label_material:
-      enabled: true
-      slots: [30]
-      material: AMETHYST_SHARD
-      custom-model-data: 0
-      amount: 1
-      glow: false
-      name: "&d➜ Ô Nguyên Liệu & Bùa"
-      lore:
-        - "&7• Giữa: Nguyên liệu nâng cấp (bắt buộc)"
-        - "&7• Phải: Đá may mắn (tùy chọn)"
-        - "&7• Dưới giữa: Bùa bảo hộ (tùy chọn)"
-    label_lucky:
-      enabled: true
-      slots: [15]
-      material: NETHER_STAR
-      custom-model-data: 0
-      amount: 1
-      glow: false
-      name: "&b⬇ Ô Đá May Mắn &7(Tùy chọn)"
-      lore:
-        - "&7Đặt đá may mắn vào ô ngay bên dưới"
-        - "&7để tăng tỷ lệ thành công."

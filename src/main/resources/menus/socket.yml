@@ -32,6 +32,29 @@ menu:
     lore: []
 
   buttons:
+    # Built-in placeholder icons displayed directly inside empty input slots
+    slot-item:
+      enabled: true
+      material: IRON_CHESTPLATE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&b&lVật Phẩm Đục Lỗ"
+      lore:
+        - "&7Đặt trang bị MMOItems cần đục lỗ ngọc vào đây."
+        - "&8(Click chuột trái để đặt hoặc lấy lại)"
+
+    slot-material:
+      enabled: true
+      material: PRISMARINE_SHARD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e&lNguyên Liệu Đục Lỗ"
+      lore:
+        - "&7Đặt nguyên liệu đục lỗ ngọc vào đây."
+        - "&8(Chỉ yêu cầu khi bật trong socket.yml)"
+
     info:
       enabled: true
       material: BOOK
@@ -57,10 +80,10 @@ menu:
       custom-model-data: 0
       amount: 1
       glow: false
-      name: "&b&lÔ Đục Lỗ Ngọc"
+      name: "&b&lXem Trước Lỗ Ngọc"
       lore:
-        - "&7Đặt trang bị MMOItems vào ô ngay bên dưới"
-        - "&7để kiểm tra tỷ lệ đục lỗ ngọc mới."
+        - "&7Đặt trang bị vào ô &bVật Phẩm Đục Lỗ"
+        - "&7để xem trước trạng thái sau khi đục lỗ."
 
     confirm-ready:
       enabled: true
@@ -119,13 +142,3 @@ menu:
       glow: false
       name: " "
       lore: []
-    side_accent:
-      enabled: true
-      slots: [21, 23]
-      material: CYAN_STAINED_GLASS_PANE
-      custom-model-data: 0
-      amount: 1
-      glow: false
-      name: "&b✦ Vị Trí Trang Bị ✦"
-      lore:
-        - "&7Đặt trang bị cần đục lỗ vào ô ở giữa."
