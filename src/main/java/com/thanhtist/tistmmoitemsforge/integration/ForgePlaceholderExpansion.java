@@ -46,7 +46,19 @@ public final class ForgePlaceholderExpansion extends PlaceholderExpansion {
         String sep = plugin.getMessageManager().getPlaceholder("list-separator", "&7, ");
         String empty = plugin.getMessageManager().getPlaceholder("empty-item", "&7Trống");
 
-        return switch (params.toLowerCase(Locale.ROOT)) {
+        String lower = params.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("upgrade_material_name_")) {
+            String targetType = params.substring("upgrade_material_name_".length()).trim();
+            return plugin.getConfigManager().resolveItemListNames(
+                    plugin.getConfigManager().getUpgradeMaterialsForType(targetType), plugin.getMMOItemsHook(), sep, empty);
+        }
+        if (lower.startsWith("req_name_")) {
+            String targetType = params.substring("req_name_".length()).trim();
+            return plugin.getConfigManager().resolveItemListNames(
+                    plugin.getConfigManager().getUpgradeMaterialsForType(targetType), plugin.getMMOItemsHook(), sep, empty);
+        }
+
+        return switch (lower) {
             case "req_name", "upgrade_material_name", "req_material_name" ->
                     plugin.getConfigManager().resolveItemListNames(
                             plugin.getConfigManager().getUpgradeMaterials(), plugin.getMMOItemsHook(), sep, empty);

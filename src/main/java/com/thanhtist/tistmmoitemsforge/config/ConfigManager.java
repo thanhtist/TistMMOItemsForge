@@ -88,6 +88,7 @@ public final class ConfigManager {
     private double upgradeDefaultChance;
     private final Map<Integer, UpgradeLevelSpec> upgradeLevels = new HashMap<>();
     private final Map<String, MMOItemRef> upgradeMaterials = new LinkedHashMap<>();
+    private final Map<String, Map<String, MMOItemRef>> upgradeMaterialsByType = new HashMap<>();
     private final Map<String, MMOItemRef> luckyStones = new LinkedHashMap<>();
     private final Map<String, MMOItemRef> protectionScrolls = new LinkedHashMap<>();
     private boolean luckyStoneEnabled;
@@ -344,6 +345,30 @@ public final class ConfigManager {
 
         this.upgradeMaterials.clear();
         parseItemMap(yaml.getConfigurationSection("materials.upgrade-materials"), upgradeMaterials, 0.0, "upgrades.yml -> materials.upgrade-materials");
+        this.upgradeMaterialsByType.clear();
+        ConfigurationSection byTypeMatSec = yaml.getConfigurationSection("materials.upgrade-materials-by-type");
+        if (byTypeMatSec != null) {
+            for (String rawTypeKey : byTypeMatSec.getKeys(false)) {
+                ConfigurationSection typeItemsSec = byTypeMatSec.getConfigurationSection(rawTypeKey);
+                if (typeItemsSec == null) {
+                    continue;
+                }
+                Map<String, MMOItemRef> parsed = new LinkedHashMap<>();
+                parseItemMap(typeItemsSec, parsed, 0.0, "upgrades.yml -> materials.upgrade-materials-by-type." + rawTypeKey);
+                if (parsed.isEmpty()) {
+                    continue;
+                }
+                // Support both single type ("SWORD") and comma-separated types ("SWORD,AXE,SPEAR")
+                for (String part : rawTypeKey.split(",")) {
+                    String normalizedType = part.trim().toUpperCase(Locale.ROOT);
+                    if (!normalizedType.isEmpty()) {
+                        upgradeMaterialsByType
+                                .computeIfAbsent(normalizedType, ignored -> new LinkedHashMap<>())
+                                .putAll(parsed);
+                    }
+                }
+            }
+        }
         this.luckyStones.clear();
         parseItemMap(yaml.getConfigurationSection("materials.lucky-stones"), luckyStones, luckyStoneDefaultBonus, "upgrades.yml -> materials.lucky-stones");
         this.protectionScrolls.clear();
@@ -434,6 +459,9 @@ public final class ConfigManager {
     private void validateConfiguredMMOItems(MMOItemsHook mmoItemsHook) {
         List<MMOItemRef> allRefs = new ArrayList<>();
         allRefs.addAll(upgradeMaterials.values());
+        for (Map<String, MMOItemRef> typeMap : upgradeMaterialsByType.values()) {
+            allRefs.addAll(typeMap.values());
+        }
         allRefs.addAll(luckyStones.values());
         allRefs.addAll(protectionScrolls.values());
         if (socketMaterialEnabled) {
@@ -586,10 +614,58 @@ public final class ConfigManager {
     }
 
     public MMOItemRef matchUpgradeMaterial(String typeId, String itemId) {
-        if (typeId == null || itemId == null) {
+        return matchUpgradeMaterial(null, typeId, itemId);
+    }
+
+    /**
+     * Matches an upgrade material for a specific equipment MMOItems Type.
+     * If `materials.upgrade-materials-by-type` defines materials for `targetEquipmentType`,
+     * ONLY those materials are accepted; otherwise falls back to default `materials.upgrade-materials`.
+     */
+    public MMOItemRef matchUpgradeMaterial(String targetEquipmentType, String matTypeId, String matItemId) {
+        if (matTypeId == null || matItemId == null) {
             return null;
         }
-        return upgradeMaterials.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+        String canonical = matTypeId.toUpperCase(Locale.ROOT) + ":" + matItemId.toUpperCase(Locale.ROOT);
+        if (targetEquipmentType != null && !targetEquipmentType.isBlank()) {
+            Map<String, MMOItemRef> specific = upgradeMaterialsByType.get(targetEquipmentType.trim().toUpperCase(Locale.ROOT));
+            if (specific != null && !specific.isEmpty()) {
+                return specific.get(canonical);
+            }
+        }
+        return upgradeMaterials.get(canonical);
+    }
+
+    /**
+     * Returns true if the given MMOItem matches ANY configured upgrade material (default or per-type).
+     */
+    public boolean isAnyUpgradeMaterial(String matTypeId, String matItemId) {
+        if (matTypeId == null || matItemId == null) {
+            return false;
+        }
+        String canonical = matTypeId.toUpperCase(Locale.ROOT) + ":" + matItemId.toUpperCase(Locale.ROOT);
+        if (upgradeMaterials.containsKey(canonical)) {
+            return true;
+        }
+        for (Map<String, MMOItemRef> specific : upgradeMaterialsByType.values()) {
+            if (specific.containsKey(canonical)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the accepted upgrade materials for a specific equipment type, or default materials if none configured.
+     */
+    public Collection<MMOItemRef> getUpgradeMaterialsForType(String targetEquipmentType) {
+        if (targetEquipmentType != null && !targetEquipmentType.isBlank()) {
+            Map<String, MMOItemRef> specific = upgradeMaterialsByType.get(targetEquipmentType.trim().toUpperCase(Locale.ROOT));
+            if (specific != null && !specific.isEmpty()) {
+                return Collections.unmodifiableCollection(specific.values());
+            }
+        }
+        return Collections.unmodifiableCollection(upgradeMaterials.values());
     }
 
     public MMOItemRef matchLuckyStone(String typeId, String itemId) {

@@ -140,7 +140,11 @@ public final class UpgradeMenu extends ForgeMenu {
         String typeId = plugin.getMMOItemsHook().getTypeId(stack);
         String itemId = plugin.getMMOItemsHook().getItemId(stack);
 
-        if (plugin.getConfigManager().matchUpgradeMaterial(typeId, itemId) != null) {
+        ItemStack placedTarget = getSlotItem(itemSlot);
+        boolean matchesMaterial = (placedTarget != null && plugin.getMMOItemsHook().isMMOItem(placedTarget))
+                ? plugin.getConfigManager().matchUpgradeMaterial(plugin.getMMOItemsHook().getTypeId(placedTarget), typeId, itemId) != null
+                : plugin.getConfigManager().isAnyUpgradeMaterial(typeId, itemId);
+        if (matchesMaterial) {
             return tryInsertIntoSlot(playerSlot, materialSlot, stack);
         }
         if (plugin.getConfigManager().matchLuckyStone(typeId, itemId) != null) {

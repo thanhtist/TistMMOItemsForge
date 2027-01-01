@@ -156,6 +156,14 @@ public final class UpgradeManager {
             return invalid("upgrade.invalid-mmoitem", ph);
         }
 
+        // Resolve per-equipment-type upgrade materials (falls back to default if type is not configured)
+        String targetTypeId = mmoItems.getTypeId(targetItem);
+        var acceptedMaterials = config.getUpgradeMaterialsForType(targetTypeId);
+        String typeMatNames = config.resolveItemListNames(acceptedMaterials, mmoItems, listSep, emptyText);
+        ph.put("%req_name%", typeMatNames);
+        ph.put("%req_material_name%", typeMatNames);
+        ph.put("%upgrade_material_name%", typeMatNames);
+
         LiveMMOItem live = mmoItems.toLiveMMOItem(targetItem);
         UpgradeData upgradeData = mmoItems.getUpgradeData(live);
 
@@ -225,8 +233,9 @@ public final class UpgradeManager {
                 ? mmoItems.applyUpgradeLevel(targetItem, nextLevel, fallbackTemplateId, effectiveMax, minLevelFloor)
                 : null;
 
-        // 4. Evaluate required upgrade material strictly by MMOItems Type + ID
-        int reqMatAmt = config.getUpgradeMaterialAmount(currentLevel, null);
+        // 4. Evaluate required upgrade material strictly by MMOItems Type + ID (per equipment type or default)
+        MMOItemRef defaultTypeMatRef = acceptedMaterials.isEmpty() ? null : acceptedMaterials.iterator().next();
+        int reqMatAmt = config.getUpgradeMaterialAmount(currentLevel, defaultTypeMatRef);
         int curMatAmt = 0;
         String matErrorKey = null;
         String matErrorStatus = null;
@@ -239,7 +248,7 @@ public final class UpgradeManager {
             matErrorStatus = messages.getPlaceholder("upgrade-status.missing-material", "&eHãy đặt nguyên liệu nâng cấp");
         } else {
             MMOItemRef matRef = mmoItems.isMMOItem(materialItem)
-                    ? config.matchUpgradeMaterial(mmoItems.getTypeId(materialItem), mmoItems.getItemId(materialItem))
+                    ? config.matchUpgradeMaterial(targetTypeId, mmoItems.getTypeId(materialItem), mmoItems.getItemId(materialItem))
                     : null;
             if (matRef == null) {
                 ph.put("%req_amount%", String.valueOf(reqMatAmt));

@@ -132,13 +132,32 @@ upgrade:
 # Supports multiple materials, lucky stones, and protection scrolls!
 # ==============================================================
 materials:
-  # Required upgrade materials (any entry here is accepted in the material slot)
+  # Nguyên liệu nâng cấp MẶC ĐỊNH (dùng khi loại trang bị không được khai báo riêng bên dưới)
   upgrade-materials:
     upgrade_stone:
       type: MATERIAL
       id: UPGRADE_STONE
       # Base required amount (overridden if upgrade.levels.<level>.material-amount is specified)
       amount: 1
+
+  # Nguyên liệu nâng cấp RIÊNG theo từng loại trang bị MMOItems (Type).
+  # - Hỗ trợ ghi 1 loại (vd: SWORD) hoặc gộp nhiều loại cách nhau bằng dấu phẩy (vd: SWORD,AXE,BOW).
+  # - Hỗ trợ nhiều nguyên liệu cho mỗi loại trang bị; mỗi nguyên liệu có thể thêm `display-name` tùy chọn.
+  # - Khi đặt trang bị vào GUI, %req_name% và %req_amount% tự động đổi theo loại trang bị đó!
+  # - Để trống {} nếu muốn tất cả loại trang bị dùng chung `upgrade-materials` ở trên.
+  upgrade-materials-by-type: {}
+  # Ví dụ cấu hình theo từng loại trang bị:
+  # upgrade-materials-by-type:
+  #   SWORD,AXE,SPEAR:
+  #     weapon_stone:
+  #       type: MATERIAL
+  #       id: UPGRADE_STONE
+  #       amount: 1
+  #   ARMOR,SHIELD:
+  #     armor_stone:
+  #       type: MATERIAL
+  #       id: ARMOR_UPGRADE_STONE
+  #       amount: 1
 
   # Optional lucky stones (each entry can grant a different bonus chance)
   lucky-stones:
