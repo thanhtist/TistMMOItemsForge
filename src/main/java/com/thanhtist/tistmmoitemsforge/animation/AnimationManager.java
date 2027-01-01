@@ -20,7 +20,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Pure Paper/Bukkit scheduler animation engine for Upgrade, Socket, and Gemstone GUIs.
- * Guarantees idempotent finalization on early close, disconnect, death, or plugin disable.
+ * Every glass pane / icon (material, custom-model-data, name, lore, glow, hide-tooltip)
+ * is 100% configurable in config.yml — zero hardcoded glass materials or labels.
  */
 public final class AnimationManager {
 
@@ -62,9 +63,6 @@ public final class AnimationManager {
         return activeAnimations.containsKey(playerId);
     }
 
-    /**
-     * Immediately aborts the animation and runs the idempotent finalizer so items are never lost or duped.
-     */
     public void abortAndFinalize(UUID playerId) {
         ActiveAnimation anim = activeAnimations.remove(playerId);
         if (anim != null) {
@@ -78,12 +76,6 @@ public final class AnimationManager {
         }
     }
 
-    /**
-     * Plays the 3-phase orbital forging animation for Upgrade and Socket GUIs:
-     * Phase 1: Rotating icons shrinking in size around the center with accelerating pitch.
-     * Phase 2 (Success): Expanding green concentric burst + particles + sound.
-     * Phase 3 (Failure): Collapsing red dissipation + particles + sound.
-     */
     public void playOrbitalForgeAnimation(
             Player player,
             Inventory inventory,
@@ -116,6 +108,8 @@ public final class AnimationManager {
         int totalChargeSteps = Math.max(4, animCfg.durationTicks() / stepInterval);
         int resultSteps = Math.max(4, animCfg.resultDisplayTicks() / stepInterval);
 
+        ItemStack bgPane = buildIcon(animCfg.background(), 1);
+
         ActiveAnimation anim = new ActiveAnimation(onImmediateFinalize);
         activeAnimations.put(playerId, anim);
 
@@ -140,10 +134,8 @@ public final class AnimationManager {
                     int oppIndex = (headIndex + ring.size() / 2) % ring.size();
                     int trailIndex = (headIndex - 1 + ring.size()) % ring.size();
 
-                    ItemStack baseOrb = ItemStackUtil.buildAnimationIcon(
-                            animCfg.chargingMaterial(), animCfg.chargingCmd(), shrinkingAmount, "&e✦ Đang Rèn... ✦", false);
-                    ItemStack headOrb = ItemStackUtil.buildAnimationIcon(
-                            animCfg.chargingAccentMaterial(), animCfg.chargingAccentCmd(), shrinkingAmount, "&6&l⚡ Tụ Lực ⚡", true);
+                    ItemStack baseOrb = buildIcon(animCfg.charging(), shrinkingAmount);
+                    ItemStack headOrb = buildIcon(animCfg.chargingAccent(), shrinkingAmount);
 
                     for (int i = 0; i < ring.size(); i++) {
                         int slot = ring.get(i);
@@ -153,18 +145,16 @@ public final class AnimationManager {
                             } else if (i == trailIndex) {
                                 inventory.setItem(slot, baseOrb);
                             } else {
-                                inventory.setItem(slot, ItemStackUtil.buildAnimationIcon("BLACK_STAINED_GLASS_PANE", 0, 1, " ", false));
+                                inventory.setItem(slot, bgPane);
                             }
                         }
                     }
                 }
 
-                // Inner core pulses as it approaches climax
                 if (!inner.isEmpty() && current % 2 == 0) {
                     int innerSlot = inner.get((current / 2) % inner.size());
                     if (isSafeSlot(innerSlot, inventory, protectedSlots)) {
-                        inventory.setItem(innerSlot, ItemStackUtil.buildAnimationIcon(
-                                animCfg.chargingAccentMaterial(), animCfg.chargingAccentCmd(), shrinkingAmount, "&6✦", true));
+                        inventory.setItem(innerSlot, buildIcon(animCfg.chargingAccent(), shrinkingAmount));
                     }
                 }
 
@@ -187,49 +177,42 @@ public final class AnimationManager {
             if (resultStep < resultSteps) {
                 double resProgress = (double) resultStep / resultSteps;
                 if (success) {
-                    // Expanding green burst: inner -> ring -> outer with growing amount (1 -> 5)
                     int growingAmount = Math.min(5, 1 + (int) Math.floor(resProgress * 4.5));
-                    ItemStack greenPane = ItemStackUtil.buildAnimationIcon(
-                            animCfg.successMaterial(), animCfg.successCmd(), growingAmount, "&a&l✔ THÀNH CÔNG!", true);
-                    ItemStack greenAccent = ItemStackUtil.buildAnimationIcon(
-                            animCfg.successAccentMaterial(), animCfg.successAccentCmd(), growingAmount, "&a&l✦ THÀNH CÔNG! ✦", true);
+                    ItemStack succPane = buildIcon(animCfg.success(), growingAmount);
+                    ItemStack succAccent = buildIcon(animCfg.successAccent(), growingAmount);
 
-                    fillSlots(inventory, inner, protectedSlots, greenAccent);
+                    fillSlots(inventory, inner, protectedSlots, succAccent);
                     if (resProgress >= 0.25) {
-                        fillSlots(inventory, ring, protectedSlots, greenPane);
+                        fillSlots(inventory, ring, protectedSlots, succPane);
                     }
                     if (resProgress >= 0.55) {
-                        fillSlots(inventory, outer, protectedSlots, greenPane);
+                        fillSlots(inventory, outer, protectedSlots, succPane);
                     }
                     if (resultStep % 3 == 0) {
                         effects.spawnRingParticles(player, successParticleKey, 0.6 + resProgress * 1.2, 10);
                     }
                 } else {
-                    // Collapsing red dissipation: outer -> ring -> inner shrinking (5 -> 1) then fading
                     int shrinkingAmount = Math.max(1, 5 - (int) Math.floor(resProgress * 4.5));
-                    ItemStack redPane = ItemStackUtil.buildAnimationIcon(
-                            animCfg.failMaterial(), animCfg.failCmd(), shrinkingAmount, "&c&l✖ THẤT BẠI", false);
-                    ItemStack fadePane = ItemStackUtil.buildAnimationIcon(
-                            animCfg.failAccentMaterial(), animCfg.failAccentCmd(), 1, "&8...", false);
+                    ItemStack failPane = buildIcon(animCfg.fail(), shrinkingAmount);
+                    ItemStack fadePane = buildIcon(animCfg.failAccent(), 1);
 
                     if (resProgress < 0.35) {
-                        fillSlots(inventory, outer, protectedSlots, redPane);
-                        fillSlots(inventory, ring, protectedSlots, redPane);
-                        fillSlots(inventory, inner, protectedSlots, redPane);
+                        fillSlots(inventory, outer, protectedSlots, failPane);
+                        fillSlots(inventory, ring, protectedSlots, failPane);
+                        fillSlots(inventory, inner, protectedSlots, failPane);
                     } else if (resProgress < 0.70) {
                         fillSlots(inventory, outer, protectedSlots, fadePane);
-                        fillSlots(inventory, ring, protectedSlots, redPane);
-                        fillSlots(inventory, inner, protectedSlots, redPane);
+                        fillSlots(inventory, ring, protectedSlots, failPane);
+                        fillSlots(inventory, inner, protectedSlots, failPane);
                     } else {
                         fillSlots(inventory, outer, protectedSlots, fadePane);
                         fillSlots(inventory, ring, protectedSlots, fadePane);
-                        fillSlots(inventory, inner, protectedSlots, redPane);
+                        fillSlots(inventory, inner, protectedSlots, failPane);
                     }
                 }
                 return;
             }
 
-            // Finished cleanly while GUI is still open
             activeAnimations.remove(playerId);
             anim.cancelTask();
             if (anim.finalized.compareAndSet(false, true)) {
@@ -238,9 +221,6 @@ public final class AnimationManager {
         }, 1L, stepInterval);
     }
 
-    /**
-     * Plays the Gem Insertion energy transfer animation from Gem Stone slot -> target Socket slot.
-     */
     public void playGemEnergyAnimation(
             Player player,
             Inventory inventory,
@@ -283,10 +263,8 @@ public final class AnimationManager {
                 double progress = (double) current / totalEnergySteps;
                 int activePathIdx = path.isEmpty() ? -1 : Math.min(path.size() - 1, (int) Math.floor(progress * path.size()));
 
-                ItemStack pulse = ItemStackUtil.buildAnimationIcon(
-                        animCfg.chargingMaterial(), animCfg.chargingCmd(), 1, "&d&l⚡ Truyền Năng Lượng Ngọc ⚡", true);
-                ItemStack trail = ItemStackUtil.buildAnimationIcon(
-                        animCfg.chargingAccentMaterial(), animCfg.chargingAccentCmd(), 1, "&5✦", false);
+                ItemStack pulse = buildIcon(animCfg.charging(), 1);
+                ItemStack trail = buildIcon(animCfg.chargingAccent(), 1);
 
                 for (int i = 0; i < path.size(); i++) {
                     int slot = path.get(i);
@@ -313,12 +291,10 @@ public final class AnimationManager {
                 effects.playSound(player, "gem-success");
                 effects.spawnBurstParticles(player, "gem-success", 24);
                 if (isSafeSlot(targetSocketGuiSlot, inventory, protectedSlots)) {
-                    inventory.setItem(targetSocketGuiSlot, ItemStackUtil.buildAnimationIcon(
-                            animCfg.successAccentMaterial(), animCfg.successAccentCmd(), 1, "&a&l✦ ĐÃ KHẢM NGỌC! ✦", true));
+                    inventory.setItem(targetSocketGuiSlot, buildIcon(animCfg.successAccent(), 1));
                 }
-                ItemStack green = ItemStackUtil.buildAnimationIcon(
-                        animCfg.successMaterial(), animCfg.successCmd(), 1, "&a&l✔ HOÀN TẤT!", true);
-                fillSlots(inventory, path, protectedSlots, green);
+                ItemStack donePane = buildIcon(animCfg.success(), 1);
+                fillSlots(inventory, path, protectedSlots, donePane);
             }
 
             if (resultStep < resultSteps) {
@@ -331,6 +307,18 @@ public final class AnimationManager {
                 onFinishInteractive.run();
             }
         }, 1L, stepInterval);
+    }
+
+    private ItemStack buildIcon(ConfigManager.AnimationIconSpec spec, int amount) {
+        return ItemStackUtil.buildAnimationIcon(
+                spec.material(),
+                spec.customModelData(),
+                amount,
+                spec.name(),
+                spec.lore(),
+                spec.glow(),
+                spec.hideTooltip()
+        );
     }
 
     private void fillSlots(Inventory inventory, List<Integer> slots, Set<Integer> protectedSlots, ItemStack icon) {

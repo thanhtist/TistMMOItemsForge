@@ -26,21 +26,29 @@ commands:
     - "khamngoc"
 
 # ==============================================================
-# Economy Integration (Vault)
+# Economy Integration (Vault & PlayerPoints)
 # ==============================================================
 economy:
-  # Master toggle for Vault economy across the plugin.
-  # IMPORTANT: If enabled is true, Vault and a Vault-compatible Economy provider MUST be installed.
-  # If missing, transactions requiring money will be safely blocked (never bypassed for free).
+  # Master toggle for economy across the plugin.
+  # IMPORTANT: If enabled is true, the configured provider (VAULT or PLAYERPOINTS) MUST be installed.
+  # If missing, transactions requiring currency will be safely blocked (never bypassed for free).
   enabled: true
+  # Default provider when a GUI config omits economy.provider: VAULT or PLAYERPOINTS
   provider: VAULT
-  # Number format with thousands separator
+  # Legacy defaults (used if providers.vault is omitted)
   format: "#,###"
-  # Currency suffix displayed in GUI and messages (leave empty to use Vault's currency name)
-  currency-suffix: " Xu"
+  currency-suffix: " Bạc"
+  # Per-provider number format & currency suffix
+  providers:
+    vault:
+      format: "#,###"
+      suffix: " Bạc"
+    playerpoints:
+      format: "#,###"
+      suffix: " Xu"
 
 # ==============================================================
-# Animation Configuration
+# Animation Configuration (100% Customizable Glass / Icons / Names)
 # ==============================================================
 animation:
   # Master toggle for GUI, particle, and sound animations
@@ -50,56 +58,150 @@ animation:
     enabled: true
     # Total duration of Phase 1 (charging/orbital animation) in ticks (20 ticks = 1 second)
     duration-ticks: 40
-    # Interval between animation frames in ticks
     step-interval-ticks: 2
-    # How long to show Phase 2/3 result burst before returning to interactive state (ticks)
     result-display-ticks: 24
-    # Phase 1 orbital icons (shrinks in amount/intensity as forging progresses)
-    charging-material: ORANGE_STAINED_GLASS_PANE
-    charging-custom-model-data: 0
-    charging-accent-material: YELLOW_STAINED_GLASS_PANE
-    charging-accent-custom-model-data: 0
-    # Phase 2 success burst icons (green expanding outward)
-    success-material: LIME_STAINED_GLASS_PANE
-    success-custom-model-data: 0
-    success-accent-material: EMERALD
-    success-accent-custom-model-data: 0
-    # Phase 3 failure burst icons (red shrinking/dissipating)
-    fail-material: RED_STAINED_GLASS_PANE
-    fail-custom-model-data: 0
-    fail-accent-material: GRAY_STAINED_GLASS_PANE
-    fail-accent-custom-model-data: 0
+    # Background glass shown on idle ring slots during animation
+    background:
+      material: BLACK_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: " "
+      lore: []
+      glow: false
+      hide-tooltip: true
+    # Phase 1 orbital icons
+    charging:
+      material: ORANGE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&e✦ Đang Rèn... ✦"
+      lore: []
+      glow: false
+      hide-tooltip: false
+    charging-accent:
+      material: YELLOW_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&6&l⚡ Tụ Lực ⚡"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    # Phase 2 success burst icons
+    success:
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&a&l✔ THÀNH CÔNG!"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    success-accent:
+      material: EMERALD
+      custom-model-data: 0
+      name: "&a&l✦ THÀNH CÔNG! ✦"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    # Phase 3 failure burst icons
+    fail:
+      material: RED_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&c&l✖ THẤT BẠI"
+      lore: []
+      glow: false
+      hide-tooltip: false
+    fail-accent:
+      material: GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&8..."
+      lore: []
+      glow: false
+      hide-tooltip: false
 
   socket:
     enabled: true
     duration-ticks: 36
     step-interval-ticks: 2
     result-display-ticks: 22
-    charging-material: LIGHT_BLUE_STAINED_GLASS_PANE
-    charging-custom-model-data: 0
-    charging-accent-material: CYAN_STAINED_GLASS_PANE
-    charging-accent-custom-model-data: 0
-    success-material: LIME_STAINED_GLASS_PANE
-    success-custom-model-data: 0
-    success-accent-material: AMETHYST_SHARD
-    success-accent-custom-model-data: 0
-    fail-material: RED_STAINED_GLASS_PANE
-    fail-custom-model-data: 0
-    fail-accent-material: GRAY_STAINED_GLASS_PANE
-    fail-accent-custom-model-data: 0
+    background:
+      material: BLACK_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: " "
+      lore: []
+      glow: false
+      hide-tooltip: true
+    charging:
+      material: LIGHT_BLUE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&b✦ Đang Đục Lỗ... ✦"
+      lore: []
+      glow: false
+      hide-tooltip: false
+    charging-accent:
+      material: CYAN_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&3&l⚡ Tụ Lực ⚡"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    success:
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&a&l✔ THÀNH CÔNG!"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    success-accent:
+      material: AMETHYST_SHARD
+      custom-model-data: 0
+      name: "&a&l✦ THÀNH CÔNG! ✦"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    fail:
+      material: RED_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&c&l✖ THẤT BẠI"
+      lore: []
+      glow: false
+      hide-tooltip: false
+    fail-accent:
+      material: GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&8..."
+      lore: []
+      glow: false
+      hide-tooltip: false
 
   gemstone:
     enabled: true
     duration-ticks: 24
     step-interval-ticks: 2
     result-display-ticks: 20
-    # Energy pulse traveling from Gem Stone slot to Socket slot
-    energy-material: MAGENTA_STAINED_GLASS_PANE
-    energy-custom-model-data: 0
-    energy-trail-material: PURPLE_STAINED_GLASS_PANE
-    energy-trail-custom-model-data: 0
-    success-material: LIME_STAINED_GLASS_PANE
-    success-custom-model-data: 0
+    energy:
+      material: MAGENTA_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&d&l⚡ Truyền Năng Lượng Ngọc ⚡"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    energy-trail:
+      material: PURPLE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&5✦"
+      lore: []
+      glow: false
+      hide-tooltip: false
+    success:
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      name: "&a&l✔ HOÀN TẤT!"
+      lore: []
+      glow: true
+      hide-tooltip: false
+    success-socket:
+      material: EMERALD
+      custom-model-data: 0
+      name: "&a&l✦ ĐÃ KHẢM NGỌC! ✦"
+      lore: []
+      glow: true
+      hide-tooltip: false
 
 # ==============================================================
 # Sounds & Particles (Paper/Leaf 26.3 Registry-compatible)

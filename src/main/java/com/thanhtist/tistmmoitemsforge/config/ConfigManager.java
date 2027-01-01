@@ -1,5 +1,6 @@
 package com.thanhtist.tistmmoitemsforge.config;
 
+import com.thanhtist.tistmmoitemsforge.economy.EconomyProviderType;
 import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
 import com.thanhtist.tistmmoitemsforge.model.ForgeMenuType;
 import com.thanhtist.tistmmoitemsforge.model.MMOItemRef;
@@ -37,23 +38,34 @@ public final class ConfigManager {
     public record UpgradeLevelSpec(double successChance, int materialAmountOverride) {
     }
 
+    public record AnimationIconSpec(
+            String material,
+            int customModelData,
+            String name,
+            List<String> lore,
+            boolean glow,
+            boolean hideTooltip
+    ) {
+        public AnimationIconSpec {
+            material = material == null || material.isBlank() ? "BLACK_STAINED_GLASS_PANE" : material.trim();
+            customModelData = Math.max(0, customModelData);
+            name = name == null ? " " : name;
+            lore = lore == null ? Collections.emptyList() : List.copyOf(lore);
+        }
+    }
+
     public record AnimationFeatureConfig(
             boolean enabled,
             int durationTicks,
             int stepIntervalTicks,
             int resultDisplayTicks,
-            String chargingMaterial,
-            int chargingCmd,
-            String chargingAccentMaterial,
-            int chargingAccentCmd,
-            String successMaterial,
-            int successCmd,
-            String successAccentMaterial,
-            int successAccentCmd,
-            String failMaterial,
-            int failCmd,
-            String failAccentMaterial,
-            int failAccentCmd
+            AnimationIconSpec background,
+            AnimationIconSpec charging,
+            AnimationIconSpec chargingAccent,
+            AnimationIconSpec success,
+            AnimationIconSpec successAccent,
+            AnimationIconSpec fail,
+            AnimationIconSpec failAccent
     ) {
     }
 
@@ -66,8 +78,11 @@ public final class ConfigManager {
     private boolean validateMmoItemsOnLoad;
     private final Map<ForgeMenuType, List<String>> customGuiCommands = new EnumMap<>(ForgeMenuType.class);
     private boolean economyEnabled;
-    private String economyFormat;
-    private String economySuffix;
+    private EconomyProviderType defaultEconomyProvider = EconomyProviderType.VAULT;
+    private String vaultFormat = "#,###";
+    private String vaultSuffix = " Bạc";
+    private String playerPointsFormat = "#,###";
+    private String playerPointsSuffix = " Xu";
 
     // Animations
     private boolean animationMasterEnabled;
@@ -83,6 +98,7 @@ public final class ConfigManager {
     private String upgradeFallbackDefaultTemplate = "";
     private final Map<String, String> upgradeFallbackTemplatesByType = new HashMap<>();
     private boolean upgradeEconomyEnabled;
+    private EconomyProviderType upgradeEconomyProvider = EconomyProviderType.VAULT;
     private double upgradeDefaultCost;
     private final Map<Integer, Double> upgradeCosts = new HashMap<>();
     private double upgradeDefaultChance;
@@ -114,12 +130,14 @@ public final class ConfigManager {
     private boolean socketMaterialConsumeOnFail;
     private final Map<String, MMOItemRef> socketMaterials = new LinkedHashMap<>();
     private boolean socketEconomyEnabled;
+    private EconomyProviderType socketEconomyProvider = EconomyProviderType.VAULT;
     private double socketDefaultCost;
     private final Map<Integer, Double> socketCosts = new HashMap<>();
 
     // Gemstone config
     private boolean gemstoneAutoSelectSocket;
     private boolean gemstoneEconomyEnabled;
+    private EconomyProviderType gemstoneEconomyProvider = EconomyProviderType.VAULT;
     private double gemstoneCost;
 
     // Menus
@@ -191,76 +209,124 @@ public final class ConfigManager {
         this.customGuiCommands.put(ForgeMenuType.GEMSTONE, readCommandList(yaml, "commands.gemstone"));
 
         this.economyEnabled = yaml.getBoolean("economy.enabled", true);
-        this.economyFormat = yaml.getString("economy.format", "#,###");
-        this.economySuffix = yaml.getString("economy.currency-suffix", " Xu");
+        this.defaultEconomyProvider = EconomyProviderType.parse(yaml.getString("economy.provider", "VAULT"), EconomyProviderType.VAULT);
+        String legacyFormat = yaml.getString("economy.format", "#,###");
+        String legacySuffix = yaml.getString("economy.currency-suffix", " Xu");
+        this.vaultFormat = yaml.getString("economy.providers.vault.format", legacyFormat);
+        this.vaultSuffix = yaml.getString("economy.providers.vault.suffix", legacySuffix);
+        this.playerPointsFormat = yaml.getString("economy.providers.playerpoints.format", legacyFormat);
+        this.playerPointsSuffix = yaml.getString("economy.providers.playerpoints.suffix", " Points");
 
         this.animationMasterEnabled = yaml.getBoolean("animation.enabled", true);
-        this.upgradeAnimConfig = parseAnimConfig(yaml.getConfigurationSection("animation.upgrade"),
-                "ORANGE_STAINED_GLASS_PANE", "YELLOW_STAINED_GLASS_PANE",
-                "LIME_STAINED_GLASS_PANE", "EMERALD",
-                "RED_STAINED_GLASS_PANE", "GRAY_STAINED_GLASS_PANE");
-        this.socketAnimConfig = parseAnimConfig(yaml.getConfigurationSection("animation.socket"),
-                "LIGHT_BLUE_STAINED_GLASS_PANE", "CYAN_STAINED_GLASS_PANE",
-                "LIME_STAINED_GLASS_PANE", "AMETHYST_SHARD",
-                "RED_STAINED_GLASS_PANE", "GRAY_STAINED_GLASS_PANE");
+        this.upgradeAnimConfig = parseOrbitalAnimConfig(yaml.getConfigurationSection("animation.upgrade"),
+                "ORANGE_STAINED_GLASS_PANE", "&e✦ Đang Rèn... ✦",
+                "YELLOW_STAINED_GLASS_PANE", "&6&l⚡ Tụ Lực ⚡",
+                "LIME_STAINED_GLASS_PANE", "&a&l✔ THÀNH CÔNG!",
+                "EMERALD", "&a&l✦ THÀNH CÔNG! ✦",
+                "RED_STAINED_GLASS_PANE", "&c&l✖ THẤT BẠI",
+                "GRAY_STAINED_GLASS_PANE", "&8...");
+        this.socketAnimConfig = parseOrbitalAnimConfig(yaml.getConfigurationSection("animation.socket"),
+                "LIGHT_BLUE_STAINED_GLASS_PANE", "&b✦ Đang Đục Lỗ... ✦",
+                "CYAN_STAINED_GLASS_PANE", "&3&l⚡ Tụ Lực ⚡",
+                "LIME_STAINED_GLASS_PANE", "&a&l✔ THÀNH CÔNG!",
+                "AMETHYST_SHARD", "&a&l✦ THÀNH CÔNG! ✦",
+                "RED_STAINED_GLASS_PANE", "&c&l✖ THẤT BẠI",
+                "GRAY_STAINED_GLASS_PANE", "&8...");
         this.gemstoneAnimConfig = parseGemAnimConfig(yaml.getConfigurationSection("animation.gemstone"));
 
         effectUtil.load(yaml.getConfigurationSection("sounds"), yaml.getConfigurationSection("particles"));
     }
 
-    private AnimationFeatureConfig parseAnimConfig(
+    private AnimationFeatureConfig parseOrbitalAnimConfig(
             ConfigurationSection sec,
-            String defCharge, String defChargeAccent,
-            String defSuccess, String defSuccessAccent,
-            String defFail, String defFailAccent
+            String defChargeMat, String defChargeName,
+            String defChargeAccMat, String defChargeAccName,
+            String defSuccMat, String defSuccName,
+            String defSuccAccMat, String defSuccAccName,
+            String defFailMat, String defFailName,
+            String defFailAccMat, String defFailAccName
     ) {
         if (sec == null) {
             return new AnimationFeatureConfig(true, 36, 2, 22,
-                    defCharge, 0, defChargeAccent, 0,
-                    defSuccess, 0, defSuccessAccent, 0,
-                    defFail, 0, defFailAccent, 0);
+                    new AnimationIconSpec("BLACK_STAINED_GLASS_PANE", 0, " ", List.of(), false, false),
+                    new AnimationIconSpec(defChargeMat, 0, defChargeName, List.of(), false, false),
+                    new AnimationIconSpec(defChargeAccMat, 0, defChargeAccName, List.of(), true, false),
+                    new AnimationIconSpec(defSuccMat, 0, defSuccName, List.of(), true, false),
+                    new AnimationIconSpec(defSuccAccMat, 0, defSuccAccName, List.of(), true, false),
+                    new AnimationIconSpec(defFailMat, 0, defFailName, List.of(), false, false),
+                    new AnimationIconSpec(defFailAccMat, 0, defFailAccName, List.of(), false, false));
         }
         return new AnimationFeatureConfig(
                 sec.getBoolean("enabled", true),
                 Math.max(4, sec.getInt("duration-ticks", 36)),
                 Math.max(1, sec.getInt("step-interval-ticks", 2)),
                 Math.max(4, sec.getInt("result-display-ticks", 22)),
-                sec.getString("charging-material", defCharge),
-                sec.getInt("charging-custom-model-data", 0),
-                sec.getString("charging-accent-material", defChargeAccent),
-                sec.getInt("charging-accent-custom-model-data", 0),
-                sec.getString("success-material", defSuccess),
-                sec.getInt("success-custom-model-data", 0),
-                sec.getString("success-accent-material", defSuccessAccent),
-                sec.getInt("success-accent-custom-model-data", 0),
-                sec.getString("fail-material", defFail),
-                sec.getInt("fail-custom-model-data", 0),
-                sec.getString("fail-accent-material", defFailAccent),
-                sec.getInt("fail-accent-custom-model-data", 0)
+                parseAnimIcon(sec, "background", "BLACK_STAINED_GLASS_PANE", " ", false, false),
+                parseAnimIcon(sec, "charging", defChargeMat, defChargeName, false, false),
+                parseAnimIcon(sec, "charging-accent", defChargeAccMat, defChargeAccName, true, false),
+                parseAnimIcon(sec, "success", defSuccMat, defSuccName, true, false),
+                parseAnimIcon(sec, "success-accent", defSuccAccMat, defSuccAccName, true, false),
+                parseAnimIcon(sec, "fail", defFailMat, defFailName, false, false),
+                parseAnimIcon(sec, "fail-accent", defFailAccMat, defFailAccName, false, false)
         );
     }
 
     private AnimationFeatureConfig parseGemAnimConfig(ConfigurationSection sec) {
         if (sec == null) {
             return new AnimationFeatureConfig(true, 24, 2, 20,
-                    "MAGENTA_STAINED_GLASS_PANE", 0, "PURPLE_STAINED_GLASS_PANE", 0,
-                    "LIME_STAINED_GLASS_PANE", 0, "EMERALD", 0,
-                    "RED_STAINED_GLASS_PANE", 0, "GRAY_STAINED_GLASS_PANE", 0);
+                    new AnimationIconSpec("BLACK_STAINED_GLASS_PANE", 0, " ", List.of(), false, false),
+                    new AnimationIconSpec("MAGENTA_STAINED_GLASS_PANE", 0, "&d&l⚡ Truyền Năng Lượng Ngọc ⚡", List.of(), true, false),
+                    new AnimationIconSpec("PURPLE_STAINED_GLASS_PANE", 0, "&5✦", List.of(), false, false),
+                    new AnimationIconSpec("LIME_STAINED_GLASS_PANE", 0, "&a&l✔ HOÀN TẤT!", List.of(), true, false),
+                    new AnimationIconSpec("EMERALD", 0, "&a&l✦ ĐÃ KHẢM NGỌC! ✦", List.of(), true, false),
+                    new AnimationIconSpec("RED_STAINED_GLASS_PANE", 0, "&c&l✖ THẤT BẠI", List.of(), false, false),
+                    new AnimationIconSpec("GRAY_STAINED_GLASS_PANE", 0, "&8...", List.of(), false, false));
         }
         return new AnimationFeatureConfig(
                 sec.getBoolean("enabled", true),
                 Math.max(4, sec.getInt("duration-ticks", 24)),
                 Math.max(1, sec.getInt("step-interval-ticks", 2)),
                 Math.max(4, sec.getInt("result-display-ticks", 20)),
-                sec.getString("energy-material", "MAGENTA_STAINED_GLASS_PANE"),
-                sec.getInt("energy-custom-model-data", 0),
-                sec.getString("energy-trail-material", "PURPLE_STAINED_GLASS_PANE"),
-                sec.getInt("energy-trail-custom-model-data", 0),
-                sec.getString("success-material", "LIME_STAINED_GLASS_PANE"),
-                sec.getInt("success-custom-model-data", 0),
-                "EMERALD", 0,
-                "RED_STAINED_GLASS_PANE", 0,
-                "GRAY_STAINED_GLASS_PANE", 0
+                parseAnimIcon(sec, "background", "BLACK_STAINED_GLASS_PANE", " ", false, false),
+                parseAnimIcon(sec, "energy", "MAGENTA_STAINED_GLASS_PANE", "&d&l⚡ Truyền Năng Lượng Ngọc ⚡", true, false),
+                parseAnimIcon(sec, "energy-trail", "PURPLE_STAINED_GLASS_PANE", "&5✦", false, false),
+                parseAnimIcon(sec, "success", "LIME_STAINED_GLASS_PANE", "&a&l✔ HOÀN TẤT!", true, false),
+                parseAnimIcon(sec, "success-socket", "EMERALD", "&a&l✦ ĐÃ KHẢM NGỌC! ✦", true, false),
+                parseAnimIcon(sec, "fail", "RED_STAINED_GLASS_PANE", "&c&l✖ THẤT BẠI", false, false),
+                parseAnimIcon(sec, "fail-accent", "GRAY_STAINED_GLASS_PANE", "&8...", false, false)
+        );
+    }
+
+    /**
+     * Supports both nested section format (`charging: { material, custom-model-data, name, lore, glow, hide-tooltip }`)
+     * AND flat prefix keys (`charging-material`, `charging-custom-model-data`, `charging-name`, `charging-lore`, `charging-glow`, `charging-hide-tooltip`).
+     */
+    private AnimationIconSpec parseAnimIcon(
+            ConfigurationSection parent,
+            String key,
+            String defMat,
+            String defName,
+            boolean defGlow,
+            boolean defHideTooltip
+    ) {
+        ConfigurationSection sub = parent.getConfigurationSection(key);
+        if (sub != null) {
+            return new AnimationIconSpec(
+                    sub.getString("material", defMat),
+                    sub.getInt("custom-model-data", 0),
+                    sub.getString("name", defName),
+                    sub.getStringList("lore"),
+                    sub.getBoolean("glow", defGlow),
+                    sub.getBoolean("hide-tooltip", defHideTooltip)
+            );
+        }
+        return new AnimationIconSpec(
+                parent.getString(key + "-material", defMat),
+                parent.getInt(key + "-custom-model-data", 0),
+                parent.getString(key + "-name", defName),
+                parent.getStringList(key + "-lore"),
+                parent.getBoolean(key + "-glow", defGlow),
+                parent.getBoolean(key + "-hide-tooltip", defHideTooltip)
         );
     }
 
@@ -292,6 +358,8 @@ public final class ConfigManager {
         }
 
         this.upgradeEconomyEnabled = yaml.getBoolean("upgrade.economy.enabled", true);
+        this.upgradeEconomyProvider = EconomyProviderType.parse(
+                yaml.getString("upgrade.economy.provider", ""), defaultEconomyProvider);
         this.upgradeDefaultCost = Math.max(0.0, yaml.getDouble("upgrade.economy.default-cost", 10000.0));
         this.upgradeCosts.clear();
         ConfigurationSection costsSec = yaml.getConfigurationSection("upgrade.economy.costs");
@@ -358,7 +426,6 @@ public final class ConfigManager {
                 if (parsed.isEmpty()) {
                     continue;
                 }
-                // Support both single type ("SWORD") and comma-separated types ("SWORD,AXE,SPEAR")
                 for (String part : rawTypeKey.split(",")) {
                     String normalizedType = part.trim().toUpperCase(Locale.ROOT);
                     if (!normalizedType.isEmpty()) {
@@ -412,6 +479,8 @@ public final class ConfigManager {
         parseItemMap(yaml.getConfigurationSection("socket.material.items"), socketMaterials, 0.0, "socket.yml -> socket.material.items");
 
         this.socketEconomyEnabled = yaml.getBoolean("socket.economy.enabled", true);
+        this.socketEconomyProvider = EconomyProviderType.parse(
+                yaml.getString("socket.economy.provider", ""), defaultEconomyProvider);
         this.socketDefaultCost = Math.max(0.0, yaml.getDouble("socket.economy.default-cost", 50000.0));
         this.socketCosts.clear();
         ConfigurationSection costsSec = yaml.getConfigurationSection("socket.economy.costs");
@@ -430,6 +499,8 @@ public final class ConfigManager {
     private void loadGemstoneConfig(YamlConfiguration yaml) {
         this.gemstoneAutoSelectSocket = yaml.getBoolean("gemstone.auto-select-socket", true);
         this.gemstoneEconomyEnabled = yaml.getBoolean("gemstone.economy.enabled", true);
+        this.gemstoneEconomyProvider = EconomyProviderType.parse(
+                yaml.getString("gemstone.economy.provider", ""), defaultEconomyProvider);
         this.gemstoneCost = Math.max(0.0, yaml.getDouble("gemstone.economy.cost", 10000.0));
     }
 
@@ -527,12 +598,33 @@ public final class ConfigManager {
         return economyEnabled;
     }
 
-    public String getEconomyFormat() {
-        return economyFormat;
+    public EconomyProviderType getDefaultEconomyProvider() {
+        return defaultEconomyProvider;
     }
 
-    public String getEconomySuffix() {
-        return economySuffix;
+    public String getVaultFormat() {
+        return vaultFormat;
+    }
+
+    public String getVaultSuffix() {
+        return vaultSuffix;
+    }
+
+    public String getPlayerPointsFormat() {
+        return playerPointsFormat;
+    }
+
+    public String getPlayerPointsSuffix() {
+        return playerPointsSuffix;
+    }
+
+    public boolean usesProvider(EconomyProviderType provider) {
+        if (!economyEnabled) {
+            return false;
+        }
+        return (upgradeEconomyEnabled && upgradeEconomyProvider == provider)
+                || (socketEconomyEnabled && socketEconomyProvider == provider)
+                || (gemstoneEconomyEnabled && gemstoneEconomyProvider == provider);
     }
 
     public boolean isAnimationMasterEnabled() {
@@ -570,9 +662,6 @@ public final class ConfigManager {
         return resolveMappedFallbackTemplate(typeId);
     }
 
-    /**
-     * Resolves a fallback template for admin commands regardless of STRICT/FALLBACK mode.
-     */
     public String resolveAdminFallbackUpgradeTemplate(String typeId) {
         if (typeId == null || typeId.isBlank()) {
             return null;
@@ -596,6 +685,10 @@ public final class ConfigManager {
         return upgradeEconomyEnabled;
     }
 
+    public EconomyProviderType getUpgradeEconomyProvider() {
+        return upgradeEconomyProvider;
+    }
+
     public double getUpgradeCost(int currentLevel) {
         return upgradeCosts.getOrDefault(currentLevel, upgradeDefaultCost);
     }
@@ -617,11 +710,6 @@ public final class ConfigManager {
         return matchUpgradeMaterial(null, typeId, itemId);
     }
 
-    /**
-     * Matches an upgrade material for a specific equipment MMOItems Type.
-     * If `materials.upgrade-materials-by-type` defines materials for `targetEquipmentType`,
-     * ONLY those materials are accepted; otherwise falls back to default `materials.upgrade-materials`.
-     */
     public MMOItemRef matchUpgradeMaterial(String targetEquipmentType, String matTypeId, String matItemId) {
         if (matTypeId == null || matItemId == null) {
             return null;
@@ -636,9 +724,6 @@ public final class ConfigManager {
         return upgradeMaterials.get(canonical);
     }
 
-    /**
-     * Returns true if the given MMOItem matches ANY configured upgrade material (default or per-type).
-     */
     public boolean isAnyUpgradeMaterial(String matTypeId, String matItemId) {
         if (matTypeId == null || matItemId == null) {
             return false;
@@ -655,9 +740,6 @@ public final class ConfigManager {
         return false;
     }
 
-    /**
-     * Returns the accepted upgrade materials for a specific equipment type, or default materials if none configured.
-     */
     public Collection<MMOItemRef> getUpgradeMaterialsForType(String targetEquipmentType) {
         if (targetEquipmentType != null && !targetEquipmentType.isBlank()) {
             Map<String, MMOItemRef> specific = upgradeMaterialsByType.get(targetEquipmentType.trim().toUpperCase(Locale.ROOT));
@@ -698,10 +780,6 @@ public final class ConfigManager {
         return Collections.unmodifiableCollection(socketMaterials.values());
     }
 
-    /**
-     * Resolves display names of configured MMOItems (using optional `display-name` override or live MMOItems ItemStack).
-     * Prefers items that actually exist in MMOItems so uncreated example entries do not clutter the list.
-     */
     public String resolveItemListNames(
             Collection<MMOItemRef> refs,
             MMOItemsHook mmoItems,
@@ -826,6 +904,10 @@ public final class ConfigManager {
         return socketEconomyEnabled;
     }
 
+    public EconomyProviderType getSocketEconomyProvider() {
+        return socketEconomyProvider;
+    }
+
     public double getSocketCost(int currentSocketCount) {
         return socketCosts.getOrDefault(currentSocketCount, socketDefaultCost);
     }
@@ -836,6 +918,10 @@ public final class ConfigManager {
 
     public boolean isGemstoneEconomyEnabled() {
         return gemstoneEconomyEnabled;
+    }
+
+    public EconomyProviderType getGemstoneEconomyProvider() {
+        return gemstoneEconomyProvider;
     }
 
     public double getGemstoneCost() {

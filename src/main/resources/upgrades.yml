@@ -56,9 +56,10 @@ upgrade:
       ARMOR: "armor-template-example"
       SHIELD: "armor-template-example"
 
-  # Independent economy toggle for Upgrade feature
+  # Independent economy toggle & provider for Upgrade GUI (VAULT or PLAYERPOINTS)
   economy:
     enabled: true
+    provider: VAULT
     # Cost per current upgrade level (0 = upgrading from +0 to +1)
     default-cost: 10000
     costs:

@@ -169,7 +169,7 @@ public final class SocketMenu extends ForgeMenu {
             plugin.getMenuManager().releaseConfirmLock(player.getUniqueId());
             plugin.getEffectUtil().playSound(player, "error");
             plugin.getMessageManager().send(player, result.errorMessageKey(), Map.of(
-                    "%cost%", plugin.getEconomyManager().format(result.chargedCost())
+                    "%cost%", plugin.getEconomyManager().format(plugin.getConfigManager().getSocketEconomyProvider(), result.chargedCost())
             ));
             render();
             return;
@@ -240,7 +240,7 @@ public final class SocketMenu extends ForgeMenu {
         ph.put("%new_sockets%", String.valueOf(result.newSockets()));
         ph.put("%max_sockets%", String.valueOf(result.maxSockets()));
         ph.put("%socket_color%", result.socketColor());
-        ph.put("%cost%", plugin.getEconomyManager().format(result.chargedCost()));
+        ph.put("%cost%", plugin.getEconomyManager().format(plugin.getConfigManager().getSocketEconomyProvider(), result.chargedCost()));
 
         if (result.isSuccess()) {
             plugin.getMessageManager().send(player, "socket.success", ph);

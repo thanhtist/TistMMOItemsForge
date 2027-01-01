@@ -41,9 +41,10 @@ socket:
         id: SOCKET_CHISEL
         amount: 1
 
-  # Independent economy toggle & per-socket-count costs
+  # Independent economy toggle, provider (VAULT or PLAYERPOINTS), & per-socket-count costs
   economy:
     enabled: true
+    provider: VAULT
     default-cost: 50000
     costs:
       0: 50000

@@ -220,7 +220,7 @@ public final class UpgradeMenu extends ForgeMenu {
             plugin.getMenuManager().releaseConfirmLock(player.getUniqueId());
             plugin.getEffectUtil().playSound(player, "error");
             plugin.getMessageManager().send(player, result.errorMessageKey(), Map.of(
-                    "%cost%", plugin.getEconomyManager().format(result.chargedCost())
+                    "%cost%", plugin.getEconomyManager().format(plugin.getConfigManager().getUpgradeEconomyProvider(), result.chargedCost())
             ));
             render();
             return;
@@ -296,7 +296,7 @@ public final class UpgradeMenu extends ForgeMenu {
         ph.put("%old_level%", String.valueOf(result.oldLevel()));
         ph.put("%new_level%", String.valueOf(result.newLevel()));
         ph.put("%chance%", TextUtil.formatChance(result.totalChance()));
-        ph.put("%cost%", plugin.getEconomyManager().format(result.chargedCost()));
+        ph.put("%cost%", plugin.getEconomyManager().format(plugin.getConfigManager().getUpgradeEconomyProvider(), result.chargedCost()));
 
         switch (result.outcome()) {
             case SUCCESS -> plugin.getMessageManager().send(player, "upgrade.success", ph);

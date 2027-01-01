@@ -29,7 +29,8 @@ public final class SocketProcessor {
 
     public SocketResult execute(Player player, ItemStack targetItem, ItemStack materialItem, SocketManager.SocketPreview preview) {
         double cost = preview.cost();
-        if (cost > 0.0 && !economy.charge(player, config.isSocketEconomyEnabled(), cost)) {
+        var provider = config.getSocketEconomyProvider();
+        if (cost > 0.0 && !economy.charge(player, provider, config.isSocketEconomyEnabled(), cost)) {
             return new SocketResult(
                     SocketResult.Outcome.ERROR_REFUNDED,
                     targetItem.clone(),
@@ -102,7 +103,7 @@ public final class SocketProcessor {
             double chargedCost
     ) {
         if (chargedCost > 0.0) {
-            economy.refund(player, chargedCost);
+            economy.refund(player, config.getSocketEconomyProvider(), chargedCost);
         }
         return new SocketResult(
                 SocketResult.Outcome.ERROR_REFUNDED,

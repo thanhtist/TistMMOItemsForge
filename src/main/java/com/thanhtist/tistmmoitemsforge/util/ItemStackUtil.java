@@ -50,23 +50,41 @@ public final class ItemStackUtil {
             meta.setEnchantmentGlintOverride(true);
         }
 
+        if (config.hideTooltip()) {
+            meta.setHideTooltip(true);
+        }
+
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         stack.setItemMeta(meta);
         return stack;
     }
 
-    public static ItemStack buildAnimationIcon(String materialName, int customModelData, int amount, String displayName, boolean glow) {
+    public static ItemStack buildAnimationIcon(
+            String materialName,
+            int customModelData,
+            int amount,
+            String displayName,
+            java.util.List<String> lore,
+            boolean glow,
+            boolean hideTooltip
+    ) {
         ItemStack stack = resolveBaseItem(materialName, customModelData);
         stack.setAmount(Math.max(1, Math.min(64, amount)));
 
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
             meta.displayName(TextUtil.parseItemText(displayName != null ? displayName : " "));
+            if (lore != null && !lore.isEmpty()) {
+                meta.lore(TextUtil.parseItemLore(lore, null, Map.of()));
+            }
             if (customModelData > 0) {
                 meta.setCustomModelData(customModelData);
             }
             if (glow) {
                 meta.setEnchantmentGlintOverride(true);
+            }
+            if (hideTooltip) {
+                meta.setHideTooltip(true);
             }
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
             stack.setItemMeta(meta);

@@ -63,8 +63,9 @@ public final class SocketManager {
         ph.put("%max_sockets%", String.valueOf(maxSockets));
         ph.put("%socket_color%", color);
         ph.put("%chance%", TextUtil.formatChance(defaultChance));
+        var provider = config.getSocketEconomyProvider();
         ph.put("%cost%", messages.getPlaceholder("cost.undefined", "&7Chưa xác định"));
-        ph.put("%balance%", economy.formatBalance(player));
+        ph.put("%balance%", economy.formatBalance(player, provider));
         ph.put("%req_amount%", "0");
         ph.put("%cur_amount%", "0");
         ph.put("%material_required%", config.isSocketMaterialEnabled()
@@ -99,7 +100,7 @@ public final class SocketManager {
         ph.put("%socket_count%", String.valueOf(currentSockets));
         ph.put("%next_socket%", String.valueOf(Math.min(maxSockets, currentSockets + 1)));
         ph.put("%chance%", TextUtil.formatChance(chance));
-        ph.put("%cost%", economy.format(cost));
+        ph.put("%cost%", economy.format(provider, cost));
 
         if (currentSockets >= maxSockets) {
             ph.put("%next_socket%", messages.getPlaceholder("max-level", "MAX"));
@@ -134,13 +135,13 @@ public final class SocketManager {
             }
         }
 
-        if (!economy.isAvailableForFeature(config.isSocketEconomyEnabled(), cost)) {
+        if (!economy.isAvailableForFeature(provider, config.isSocketEconomyEnabled(), cost)) {
             ph.put("%status%", messages.getPlaceholder("socket-status.economy-unavailable", "&cHệ thống tiền tệ chưa sẵn sàng"));
             return new SocketPreview(false, "general.economy-unavailable", ph, previewStack, currentSockets, maxSockets, color, chance, cost, reqMatAmt);
         }
-        if (!economy.hasEnough(player, config.isSocketEconomyEnabled(), cost)) {
+        if (!economy.hasEnough(player, provider, config.isSocketEconomyEnabled(), cost)) {
             ph.put("%status%", messages.getPlaceholder("socket-status.not-enough-money", "&cKhông đủ tiền (%cost%)",
-                    Map.of("%cost%", economy.format(cost))));
+                    Map.of("%cost%", economy.format(provider, cost))));
             return new SocketPreview(false, "general.not-enough-money", ph, previewStack, currentSockets, maxSockets, color, chance, cost, reqMatAmt);
         }
 

@@ -85,8 +85,9 @@ public final class UpgradeManager {
         ph.put("%base_chance%", "0");
         ph.put("%lucky_bonus%", "0");
         ph.put("%total_chance%", "0");
+        var provider = config.getUpgradeEconomyProvider();
         ph.put("%cost%", messages.getPlaceholder("cost.undefined", "&7Chưa xác định"));
-        ph.put("%balance%", economy.formatBalance(player));
+        ph.put("%balance%", economy.formatBalance(player, provider));
         ph.put("%downgrade_risk%", messages.getPlaceholder("downgrade-risk.none", "&aKhông"));
         ph.put("%downgrade_amount%", String.valueOf(config.getDowngradeAmount()));
         ph.put("%protection_status%", messages.getPlaceholder("protection-status.unused", "&7Không sử dụng"));
@@ -219,7 +220,7 @@ public final class UpgradeManager {
         ph.put("%base_chance%", TextUtil.formatChance(baseChance));
         ph.put("%lucky_bonus%", TextUtil.formatChance(luckyBonus));
         ph.put("%total_chance%", TextUtil.formatChance(totalChance));
-        ph.put("%cost%", economy.format(cost));
+        ph.put("%cost%", economy.format(provider, cost));
         if (downgradeRisk) {
             ph.put("%downgrade_risk%", hasValidProtection && config.isProtectionPreventDowngrade()
                     ? messages.getPlaceholder("downgrade-risk.protected", "&bCó (Đã được bảo hộ)")
@@ -292,15 +293,15 @@ public final class UpgradeManager {
         }
 
         // 5. Evaluate economy
-        if (!economy.isAvailableForFeature(config.isUpgradeEconomyEnabled(), cost)) {
+        if (!economy.isAvailableForFeature(provider, config.isUpgradeEconomyEnabled(), cost)) {
             ph.put("%status%", messages.getPlaceholder("upgrade-status.economy-unavailable", "&cHệ thống tiền tệ chưa sẵn sàng"));
             return new UpgradePreview(false, "general.economy-unavailable", ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
                     baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
         }
-        if (!economy.hasEnough(player, config.isUpgradeEconomyEnabled(), cost)) {
+        if (!economy.hasEnough(player, provider, config.isUpgradeEconomyEnabled(), cost)) {
             ph.put("%status%", messages.getPlaceholder("upgrade-status.not-enough-money", "&cKhông đủ tiền (%cost%)",
-                    Map.of("%cost%", economy.format(cost))));
+                    Map.of("%cost%", economy.format(provider, cost))));
             return new UpgradePreview(false, "general.not-enough-money", ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
                     baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);

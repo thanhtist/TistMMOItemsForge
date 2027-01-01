@@ -58,10 +58,11 @@ public final class GemstoneManager {
         ph.put("%filled_sockets%", "0");
         ph.put("%selected_socket%", messages.getPlaceholder("selected-socket.none", "&7Chưa chọn"));
         ph.put("%selected_socket_color%", naText);
+        var provider = config.getGemstoneEconomyProvider();
         ph.put("%cost%", ItemStackUtil.isEmpty(targetItem)
                 ? messages.getPlaceholder("cost.undefined", "&7Chưa xác định")
-                : economy.format(cost));
-        ph.put("%balance%", economy.formatBalance(player));
+                : economy.format(provider, cost));
+        ph.put("%balance%", economy.formatBalance(player, provider));
         ph.put("%status%", messages.getPlaceholder("gemstone-status.missing-item", "&7Đặt trang bị cần khảm ngọc"));
 
         if (ItemStackUtil.isEmpty(targetItem)) {
@@ -156,13 +157,13 @@ public final class GemstoneManager {
             return new GemstonePreview(false, "gemstone.incompatible-socket", ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
         }
 
-        if (!economy.isAvailableForFeature(config.isGemstoneEconomyEnabled(), cost)) {
+        if (!economy.isAvailableForFeature(provider, config.isGemstoneEconomyEnabled(), cost)) {
             ph.put("%status%", messages.getPlaceholder("gemstone-status.economy-unavailable", "&cHệ thống tiền tệ chưa sẵn sàng"));
             return new GemstonePreview(false, "general.economy-unavailable", ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
         }
-        if (!economy.hasEnough(player, config.isGemstoneEconomyEnabled(), cost)) {
+        if (!economy.hasEnough(player, provider, config.isGemstoneEconomyEnabled(), cost)) {
             ph.put("%status%", messages.getPlaceholder("gemstone-status.not-enough-money", "&cKhông đủ tiền (%cost%)",
-                    Map.of("%cost%", economy.format(cost))));
+                    Map.of("%cost%", economy.format(provider, cost))));
             return new GemstonePreview(false, "general.not-enough-money", ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
         }
 

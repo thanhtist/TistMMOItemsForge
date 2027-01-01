@@ -37,7 +37,8 @@ public final class UpgradeProcessor {
             UpgradeManager.UpgradePreview preview
     ) {
         double cost = preview.cost();
-        if (cost > 0.0 && !economy.charge(player, config.isUpgradeEconomyEnabled(), cost)) {
+        var provider = config.getUpgradeEconomyProvider();
+        if (cost > 0.0 && !economy.charge(player, provider, config.isUpgradeEconomyEnabled(), cost)) {
             return new UpgradeResult(
                     UpgradeResult.Outcome.ERROR_REFUNDED,
                     targetItem.clone(),
@@ -182,7 +183,7 @@ public final class UpgradeProcessor {
             double chargedCost
     ) {
         if (chargedCost > 0.0) {
-            economy.refund(player, chargedCost);
+            economy.refund(player, config.getUpgradeEconomyProvider(), chargedCost);
         }
         return new UpgradeResult(
                 UpgradeResult.Outcome.ERROR_REFUNDED,

@@ -74,6 +74,7 @@ public final class ForgePlaceholderExpansion extends PlaceholderExpansion {
             case "upgrade_max_level" -> String.valueOf(plugin.getConfigManager().getUpgradeMaxLevel());
             case "socket_max_sockets" -> String.valueOf(plugin.getConfigManager().getSocketMaxSockets());
             case "gemstone_cost" -> plugin.getEconomyManager().format(
+                    plugin.getConfigManager().getGemstoneEconomyProvider(),
                     plugin.getEconomyManager().getEffectiveCost(
                             plugin.getConfigManager().isGemstoneEconomyEnabled(),
                             plugin.getConfigManager().getGemstoneCost()

@@ -31,8 +31,9 @@ public final class GemstoneProcessor {
         int socketIndex = preview.selectedSocket() != null ? preview.selectedSocket().index() : 1;
         String socketColor = preview.selectedSocket() != null ? preview.selectedSocket().socketColor() : "Uncolored";
         double cost = preview.cost();
+        var provider = config.getGemstoneEconomyProvider();
 
-        if (cost > 0.0 && !economy.charge(player, config.isGemstoneEconomyEnabled(), cost)) {
+        if (cost > 0.0 && !economy.charge(player, provider, config.isGemstoneEconomyEnabled(), cost)) {
             return new GemstoneResult(
                     GemstoneResult.Outcome.ERROR_REFUNDED,
                     targetItem.clone(),
@@ -49,7 +50,7 @@ public final class GemstoneProcessor {
             MMOItemsHook.GemApplyOutcome applyOutcome = mmoItems.applyGemStone(player, targetItem, gemItem);
             if (!applyOutcome.success() || applyOutcome.resultItem() == null) {
                 if (cost > 0.0) {
-                    economy.refund(player, cost);
+                    economy.refund(player, provider, cost);
                 }
                 return new GemstoneResult(
                         applyOutcome.rejected() ? GemstoneResult.Outcome.REJECTED_REFUNDED : GemstoneResult.Outcome.ERROR_REFUNDED,
@@ -77,7 +78,7 @@ public final class GemstoneProcessor {
         } catch (Exception ex) {
             plugin.getLogger().severe("Unexpected error during gemstone transaction for " + player.getName() + ": " + ex.getMessage());
             if (cost > 0.0) {
-                economy.refund(player, cost);
+                economy.refund(player, provider, cost);
             }
             return new GemstoneResult(
                     GemstoneResult.Outcome.ERROR_REFUNDED,

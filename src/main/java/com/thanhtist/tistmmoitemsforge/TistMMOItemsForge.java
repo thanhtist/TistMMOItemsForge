@@ -6,11 +6,13 @@ import com.thanhtist.tistmmoitemsforge.command.ForgeCommand;
 import com.thanhtist.tistmmoitemsforge.config.ConfigManager;
 import com.thanhtist.tistmmoitemsforge.config.MessageManager;
 import com.thanhtist.tistmmoitemsforge.economy.EconomyManager;
+import com.thanhtist.tistmmoitemsforge.economy.EconomyProviderType;
 import com.thanhtist.tistmmoitemsforge.gemstone.GemstoneManager;
 import com.thanhtist.tistmmoitemsforge.gemstone.GemstoneProcessor;
 import com.thanhtist.tistmmoitemsforge.gui.MenuManager;
 import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
 import com.thanhtist.tistmmoitemsforge.integration.PlaceholderHook;
+import com.thanhtist.tistmmoitemsforge.integration.PlayerPointsHook;
 import com.thanhtist.tistmmoitemsforge.integration.VaultHook;
 import com.thanhtist.tistmmoitemsforge.listener.GuiListener;
 import com.thanhtist.tistmmoitemsforge.socket.SocketManager;
@@ -29,6 +31,7 @@ public final class TistMMOItemsForge extends JavaPlugin {
     private EffectUtil effectUtil;
     private MMOItemsHook mmoItemsHook;
     private VaultHook vaultHook;
+    private PlayerPointsHook playerPointsHook;
     private ConfigManager configManager;
     private MessageManager messageManager;
     private EconomyManager economyManager;
@@ -78,17 +81,27 @@ public final class TistMMOItemsForge extends JavaPlugin {
         this.configManager.reload(mmoItemsHook);
         this.messageManager.reload();
 
-        // 4. Hook Vault Economy
+        // 4. Hook Economy providers (Vault & PlayerPoints)
         this.vaultHook = new VaultHook();
         boolean vaultReady = vaultHook.hook();
-        this.economyManager = new EconomyManager(this, configManager, messageManager, vaultHook);
+        this.playerPointsHook = new PlayerPointsHook();
+        boolean ppReady = playerPointsHook.hook();
+        this.economyManager = new EconomyManager(this, configManager, messageManager, vaultHook, playerPointsHook);
+
         if (vaultReady) {
             getLogger().info("Hooked Vault v" + vaultHook.getVaultVersion()
                     + " (Economy provider: " + vaultHook.getProviderName() + ").");
-        } else if (configManager.isEconomyEnabled()) {
-            getLogger().warning("Economy is ENABLED in config.yml, but Vault or a Vault Economy provider was not found!");
-            getLogger().warning("Transactions requiring currency will be BLOCKED until an Economy provider is available.");
-        } else {
+        } else if (configManager.usesProvider(EconomyProviderType.VAULT)) {
+            getLogger().warning("Vault economy is configured for at least one GUI, but Vault/Economy provider was not found! Those transactions will be BLOCKED.");
+        }
+
+        if (ppReady) {
+            getLogger().info("Hooked PlayerPoints v" + playerPointsHook.getVersion() + " successfully.");
+        } else if (configManager.usesProvider(EconomyProviderType.PLAYERPOINTS)) {
+            getLogger().warning("PlayerPoints economy is configured for at least one GUI, but PlayerPoints was not found! Those transactions will be BLOCKED.");
+        }
+
+        if (!configManager.isEconomyEnabled()) {
             getLogger().info("Economy is disabled in config.yml.");
         }
 
@@ -155,8 +168,14 @@ public final class TistMMOItemsForge extends JavaPlugin {
             if (!vaultHook.isReady()) {
                 vaultHook.hook();
             }
-            if (configManager.isEconomyEnabled() && !vaultHook.isReady()) {
-                getLogger().warning("Economy is enabled after reload, but Vault/Economy provider is still unavailable!");
+            if (!playerPointsHook.isReady()) {
+                playerPointsHook.hook();
+            }
+            if (configManager.usesProvider(EconomyProviderType.VAULT) && !vaultHook.isReady()) {
+                getLogger().warning("Vault economy is used by a GUI after reload, but Vault/Economy provider is unavailable!");
+            }
+            if (configManager.usesProvider(EconomyProviderType.PLAYERPOINTS) && !playerPointsHook.isReady()) {
+                getLogger().warning("PlayerPoints economy is used by a GUI after reload, but PlayerPoints is unavailable!");
             }
             return true;
         } catch (Exception ex) {
@@ -175,6 +194,10 @@ public final class TistMMOItemsForge extends JavaPlugin {
 
     public VaultHook getVaultHook() {
         return vaultHook;
+    }
+
+    public PlayerPointsHook getPlayerPointsHook() {
+        return playerPointsHook;
     }
 
     public ConfigManager getConfigManager() {

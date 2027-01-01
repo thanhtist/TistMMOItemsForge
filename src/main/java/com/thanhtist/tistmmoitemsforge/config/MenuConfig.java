@@ -144,9 +144,10 @@ public final class MenuConfig {
         int cmd = sec.getInt("custom-model-data", 0);
         int amount = sec.getInt("amount", 1);
         boolean glow = sec.getBoolean("glow", false);
+        boolean hideTooltip = sec.getBoolean("hide-tooltip", false);
         String name = sec.getString("name", "");
         List<String> lore = sec.getStringList("lore");
-        return new MenuButtonConfig(enabled, slots, material, cmd, amount, glow, name, lore);
+        return new MenuButtonConfig(enabled, slots, material, cmd, amount, glow, hideTooltip, name, lore);
     }
 
     public String getFileName() {

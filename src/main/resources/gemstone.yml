@@ -7,7 +7,8 @@ gemstone:
   # Auto-select the first compatible empty socket when item and gem are placed
   auto-select-socket: true
 
-  # Independent economy toggle & flat cost for gem insertion
+  # Independent economy toggle, provider (VAULT or PLAYERPOINTS), & flat cost for gem insertion
   economy:
     enabled: true
+    provider: VAULT
     cost: 10000

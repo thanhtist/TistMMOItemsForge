@@ -13,6 +13,7 @@ public record MenuButtonConfig(
         int customModelData,
         int amount,
         boolean glow,
+        boolean hideTooltip,
         String name,
         List<String> lore
 ) {

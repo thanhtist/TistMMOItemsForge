@@ -236,7 +236,7 @@ public final class GemstoneMenu extends ForgeMenu {
             plugin.getMenuManager().releaseConfirmLock(player.getUniqueId());
             plugin.getEffectUtil().playSound(player, "error");
             plugin.getMessageManager().send(player, result.errorMessageKey(), Map.of(
-                    "%cost%", plugin.getEconomyManager().format(result.chargedCost())
+                    "%cost%", plugin.getEconomyManager().format(plugin.getConfigManager().getGemstoneEconomyProvider(), result.chargedCost())
             ));
             render();
             return;
@@ -299,7 +299,7 @@ public final class GemstoneMenu extends ForgeMenu {
                 "%gem_name%", result.gemName(),
                 "%slot_index%", String.valueOf(result.socketIndex()),
                 "%socket_color%", result.socketColor(),
-                "%cost%", plugin.getEconomyManager().format(result.chargedCost())
+                "%cost%", plugin.getEconomyManager().format(plugin.getConfigManager().getGemstoneEconomyProvider(), result.chargedCost())
         ));
     }
 }
