@@ -38,7 +38,8 @@ public final class UpgradeManager {
             double totalChance,
             double cost,
             boolean downgradeRisk,
-            boolean hasProtection
+            boolean hasProtection,
+            String fallbackTemplateId
     ) {
     }
 
@@ -140,15 +141,37 @@ public final class UpgradeManager {
 
         LiveMMOItem live = mmoItems.toLiveMMOItem(targetItem);
         UpgradeData upgradeData = mmoItems.getUpgradeData(live);
-        if (upgradeData == null || upgradeData.getTemplate() == null) {
+
+        int currentLevel;
+        int effectiveMax;
+        int minLevelFloor;
+        String fallbackTemplateId = null;
+
+        if (upgradeData != null && upgradeData.getTemplate() != null) {
+            currentLevel = upgradeData.getLevel();
+            int mmoMax = upgradeData.getMax();
+            effectiveMax = (mmoMax > 0) ? Math.min(config.getUpgradeMaxLevel(), mmoMax) : config.getUpgradeMaxLevel();
+            minLevelFloor = Math.max(config.getUpgradeMinLevel(), upgradeData.getMin());
+        } else if (config.getUpgradeTemplateMode() == ConfigManager.TemplateMode.FALLBACK) {
+            String typeId = mmoItems.getTypeId(targetItem);
+            String resolved = config.resolveFallbackUpgradeTemplate(typeId);
+            if (resolved == null) {
+                ph.put("%status%", "&cLoại trang bị này không thể nâng cấp");
+                return invalid("upgrade.type-not-allowed", ph);
+            }
+            if (!mmoItems.templateExists(resolved)) {
+                ph.put("%status%", "&cKhông tìm thấy Upgrade Template '" + resolved + "'");
+                return invalid("upgrade.no-upgrade-template", ph);
+            }
+            fallbackTemplateId = resolved;
+            currentLevel = 0;
+            effectiveMax = config.getUpgradeMaxLevel();
+            minLevelFloor = config.getUpgradeMinLevel();
+        } else {
             ph.put("%status%", "&cTrang bị thiếu Upgrade Template");
             return invalid("upgrade.no-upgrade-template", ph);
         }
 
-        int currentLevel = upgradeData.getLevel();
-        int mmoMax = upgradeData.getMax();
-        int effectiveMax = (mmoMax > 0) ? Math.min(config.getUpgradeMaxLevel(), mmoMax) : config.getUpgradeMaxLevel();
-        int minLevelFloor = Math.max(config.getUpgradeMinLevel(), upgradeData.getMin());
         int nextLevel = currentLevel + 1;
 
         ph.put("%current_level%", String.valueOf(currentLevel));
@@ -179,7 +202,9 @@ public final class UpgradeManager {
             ph.put("%downgrade_risk%", "&aKhông");
         }
 
-        ItemStack previewStack = buildPreviewItem ? mmoItems.applyUpgradeLevel(targetItem, nextLevel) : null;
+        ItemStack previewStack = buildPreviewItem
+                ? mmoItems.applyUpgradeLevel(targetItem, nextLevel, fallbackTemplateId, effectiveMax, minLevelFloor)
+                : null;
 
         // 4. Evaluate required upgrade material strictly by MMOItems Type + ID
         int reqMatAmt = config.getUpgradeMaterialAmount(currentLevel, null);
@@ -223,19 +248,19 @@ public final class UpgradeManager {
             ph.put("%status%", matErrorStatus);
             return new UpgradePreview(false, matErrorKey, ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
         }
         if (luckyErrorKey != null) {
             ph.put("%status%", luckyErrorStatus);
             return new UpgradePreview(false, luckyErrorKey, ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
         }
         if (protectErrorKey != null) {
             ph.put("%status%", protectErrorStatus);
             return new UpgradePreview(false, protectErrorKey, ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
         }
 
         // 5. Evaluate economy (fail-closed if Vault/Economy missing while enabled)
@@ -243,24 +268,24 @@ public final class UpgradeManager {
             ph.put("%status%", "&cHệ thống tiền tệ chưa sẵn sàng");
             return new UpgradePreview(false, "general.economy-unavailable", ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
         }
         if (!economy.hasEnough(player, config.isUpgradeEconomyEnabled(), cost)) {
             ph.put("%status%", "&cKhông đủ tiền (" + economy.format(cost) + ")");
             return new UpgradePreview(false, "general.not-enough-money", ph, previewStack,
                     currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
-                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+                    baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
         }
 
         ph.put("%status%", "&aSẵn sàng nâng cấp!");
         return new UpgradePreview(true, null, ph, previewStack,
                 currentLevel, nextLevel, effectiveMax, minLevelFloor, reqMatAmt, reqLuckyAmt, reqProtectAmt,
-                baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection);
+                baseChance, luckyBonus, totalChance, cost, downgradeRisk, hasValidProtection, fallbackTemplateId);
     }
 
     private UpgradePreview invalid(String errorKey, Map<String, String> ph) {
         return new UpgradePreview(false, errorKey, ph, null,
                 0, 1, config.getUpgradeMaxLevel(), config.getUpgradeMinLevel(),
-                1, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false);
+                1, 0, 0, 0.0, 0.0, 0.0, 0.0, false, false, null);
     }
 }

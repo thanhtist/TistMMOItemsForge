@@ -10,6 +10,52 @@ upgrade:
   # Minimum level floor (prevents downgrade below this level)
   min-level: 0
 
+  # ============================================================
+  # Chế độ xử lý Upgrade Template (Chọn 1 trong 2 chế độ):
+  #   STRICT   (Cách 1): Chỉ cho nâng cấp trang bị đã gắn sẵn Upgrade Template trong MMOItems (/mi edit).
+  #   FALLBACK (Cách 2): Nếu trang bị chưa có Upgrade Template, tự động áp dụng mẫu mặc định bên dưới
+  #                      (từ file upgrade-templates.yml của MMOItems) theo loại trang bị (Type).
+  # ============================================================
+  template-mode: FALLBACK
+
+  # Chỉ áp dụng khi template-mode: FALLBACK
+  fallback-templates:
+    # Các loại MMOItems không cho phép nâng cấp bằng fallback
+    blocked-types:
+      - MATERIAL
+      - GEM_STONE
+      - CONSUMABLE
+      - MISCELLANEOUS
+      - BLOCK
+    # Mẫu mặc định nếu Type không có trong mục by-type (để trống "" nếu chỉ cho phép các Type được liệt kê)
+    default: "weapon-default"
+    # Map MMOItems Type -> Upgrade Template ID (trong MMOItems/upgrade-templates.yml)
+    by-type:
+      SWORD: "weapon-default"
+      AXE: "weapon-default"
+      BOW: "weapon-default"
+      CROSSBOW: "weapon-default"
+      DAGGER: "weapon-default"
+      GREATAXE: "weapon-default"
+      GREATHAMMER: "weapon-default"
+      GREATSTAFF: "weapon-default"
+      GREATSWORD: "weapon-default"
+      HALBERD: "weapon-default"
+      HAMMER: "weapon-default"
+      KATANA: "weapon-default"
+      LANCE: "weapon-default"
+      LONG_SWORD: "weapon-default"
+      MUSKET: "weapon-default"
+      SPEAR: "weapon-default"
+      STAFF: "weapon-default"
+      THRUSTING_SWORD: "weapon-default"
+      WAND: "weapon-default"
+      WHIP: "weapon-default"
+      GAUNTLET: "weapon-default"
+      OFF_CATALYST: "weapon-default"
+      ARMOR: "armor-template-example"
+      SHIELD: "armor-template-example"
+
   # Independent economy toggle for Upgrade feature
   economy:
     enabled: true

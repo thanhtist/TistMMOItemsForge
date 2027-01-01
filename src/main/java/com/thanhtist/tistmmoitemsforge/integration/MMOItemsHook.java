@@ -15,6 +15,7 @@ import net.Indyuce.mmoitems.stat.data.UpgradeData;
 import net.Indyuce.mmoitems.stat.type.ItemStat;
 import net.Indyuce.mmoitems.stat.type.StatHistory;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -251,12 +252,53 @@ public final class MMOItemsHook {
         return gemColor.trim().equalsIgnoreCase(socketColor.trim());
     }
 
+    public boolean templateExists(String templateId) {
+        if (!isReady() || templateId == null || templateId.isBlank()) {
+            return false;
+        }
+        return MMOItems.plugin.getUpgrades().getTemplate(templateId.trim()) != null;
+    }
+
+    public UpgradeTemplate getUpgradeTemplate(String templateId) {
+        if (!isReady() || templateId == null || templateId.isBlank()) {
+            return null;
+        }
+        return MMOItems.plugin.getUpgrades().getTemplate(templateId.trim());
+    }
+
+    /**
+     * Builds an official MMOItems UpgradeData backed by an existing MMOItems UpgradeTemplate.
+     */
+    public UpgradeData createFallbackUpgradeData(String templateId, int maxLevel, int minLevel) {
+        if (!templateExists(templateId)) {
+            return null;
+        }
+        MemoryConfiguration section = new MemoryConfiguration();
+        section.set("template", templateId.trim());
+        section.set("max", Math.max(1, maxLevel));
+        section.set("min", Math.max(0, minLevel));
+        section.set("workbench", false);
+        section.set("destroy", false);
+        section.set("success", 100.0);
+        return new UpgradeData(section);
+    }
+
     /**
      * Upgrades or downgrades an MMOItem to `targetLevel` using MMOItems' official
      * UpgradeTemplate & StatHistory APIs, preserving all gems, modifiers, NBT, and metadata.
      */
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public ItemStack applyUpgradeLevel(ItemStack original, int targetLevel) {
+        return applyUpgradeLevel(original, targetLevel, null, 0, 0);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public ItemStack applyUpgradeLevel(
+            ItemStack original,
+            int targetLevel,
+            String fallbackTemplateId,
+            int fallbackMaxLevel,
+            int fallbackMinLevel
+    ) {
         if (original == null || original.getType().isAir()) {
             return null;
         }
@@ -267,7 +309,14 @@ public final class MMOItemsHook {
         }
         UpgradeData data = getUpgradeData(live);
         if (data == null || data.getTemplate() == null) {
-            return null;
+            if (fallbackTemplateId == null || fallbackTemplateId.isBlank()) {
+                return null;
+            }
+            data = createFallbackUpgradeData(fallbackTemplateId, fallbackMaxLevel, fallbackMinLevel);
+            if (data == null || data.getTemplate() == null) {
+                return null;
+            }
+            live.setData(ItemStats.UPGRADE, data);
         }
 
         UpgradeTemplate template = data.getTemplate();

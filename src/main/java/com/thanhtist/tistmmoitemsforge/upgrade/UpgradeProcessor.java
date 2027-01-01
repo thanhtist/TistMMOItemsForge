@@ -62,7 +62,10 @@ public final class UpgradeProcessor {
             ItemStack remainingProtect = protectionItem != null ? protectionItem.clone() : null;
 
             if (success) {
-                ItemStack upgraded = mmoItems.applyUpgradeLevel(targetItem, preview.nextLevel());
+                ItemStack upgraded = mmoItems.applyUpgradeLevel(
+                        targetItem, preview.nextLevel(),
+                        preview.fallbackTemplateId(), preview.maxLevel(), preview.minLevelFloor()
+                );
                 if (upgraded == null || upgraded.getType().isAir()) {
                     return refundAndRestore(player, targetItem, materialItem, luckyItem, protectionItem, preview, cost);
                 }
@@ -129,7 +132,10 @@ public final class UpgradeProcessor {
                         preview.minLevelFloor()
                 );
                 if (newLevel != preview.currentLevel()) {
-                    ItemStack downgraded = mmoItems.applyUpgradeLevel(targetItem, newLevel);
+                    ItemStack downgraded = mmoItems.applyUpgradeLevel(
+                            targetItem, newLevel,
+                            preview.fallbackTemplateId(), preview.maxLevel(), preview.minLevelFloor()
+                    );
                     if (downgraded == null || downgraded.getType().isAir()) {
                         return refundAndRestore(player, targetItem, materialItem, luckyItem, protectionItem, preview, cost);
                     }

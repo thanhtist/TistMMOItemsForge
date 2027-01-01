@@ -28,6 +28,7 @@ general:
 upgrade:
   missing-item: "%prefix%&cVui lòng đặt trang bị MMOItems cần nâng cấp!"
   invalid-mmoitem: "%prefix%&cVật phẩm này không phải là trang bị MMOItems hợp lệ!"
+  type-not-allowed: "%prefix%&cLoại trang bị này không thể nâng cấp!"
   no-upgrade-template: "%prefix%&cTrang bị này chưa được cấu hình Upgrade Template trong MMOItems!"
   max-level-reached: "%prefix%&6Trang bị này đã đạt cấp độ nâng cấp tối đa (&e+%max_level%&6)!"
   missing-material: "%prefix%&cVui lòng đặt nguyên liệu nâng cấp hợp lệ!"

@@ -24,6 +24,11 @@ import java.util.logging.Logger;
  */
 public final class ConfigManager {
 
+    public enum TemplateMode {
+        STRICT,
+        FALLBACK
+    }
+
     public record UpgradeLevelSpec(double successChance, int materialAmountOverride) {
     }
 
@@ -67,6 +72,10 @@ public final class ConfigManager {
     // Upgrade config
     private int upgradeMaxLevel;
     private int upgradeMinLevel;
+    private TemplateMode upgradeTemplateMode = TemplateMode.STRICT;
+    private final Set<String> upgradeFallbackBlockedTypes = new HashSet<>();
+    private String upgradeFallbackDefaultTemplate = "";
+    private final Map<String, String> upgradeFallbackTemplatesByType = new HashMap<>();
     private boolean upgradeEconomyEnabled;
     private double upgradeDefaultCost;
     private final Map<Integer, Double> upgradeCosts = new HashMap<>();
@@ -247,6 +256,29 @@ public final class ConfigManager {
         this.upgradeMaxLevel = Math.max(1, yaml.getInt("upgrade.max-level", 15));
         this.upgradeMinLevel = Math.max(0, yaml.getInt("upgrade.min-level", 0));
 
+        String rawMode = yaml.getString("upgrade.template-mode", "STRICT");
+        this.upgradeTemplateMode = "FALLBACK".equalsIgnoreCase(rawMode != null ? rawMode.trim() : "")
+                ? TemplateMode.FALLBACK
+                : TemplateMode.STRICT;
+
+        this.upgradeFallbackBlockedTypes.clear();
+        for (String t : yaml.getStringList("upgrade.fallback-templates.blocked-types")) {
+            if (t != null && !t.isBlank()) {
+                upgradeFallbackBlockedTypes.add(t.trim().toUpperCase(Locale.ROOT));
+            }
+        }
+        this.upgradeFallbackDefaultTemplate = yaml.getString("upgrade.fallback-templates.default", "").trim();
+        this.upgradeFallbackTemplatesByType.clear();
+        ConfigurationSection byTypeSec = yaml.getConfigurationSection("upgrade.fallback-templates.by-type");
+        if (byTypeSec != null) {
+            for (String typeKey : byTypeSec.getKeys(false)) {
+                String tpl = byTypeSec.getString(typeKey, "").trim();
+                if (!tpl.isEmpty()) {
+                    upgradeFallbackTemplatesByType.put(typeKey.trim().toUpperCase(Locale.ROOT), tpl);
+                }
+            }
+        }
+
         this.upgradeEconomyEnabled = yaml.getBoolean("upgrade.economy.enabled", true);
         this.upgradeDefaultCost = Math.max(0.0, yaml.getDouble("upgrade.economy.default-cost", 10000.0));
         this.upgradeCosts.clear();
@@ -401,6 +433,19 @@ public final class ConfigManager {
                         + " (config key: '" + ref.key() + "'). Create it in MMOItems (/mi browse) or update config.");
             }
         }
+
+        if (upgradeTemplateMode == TemplateMode.FALLBACK) {
+            Set<String> templatesToCheck = new HashSet<>(upgradeFallbackTemplatesByType.values());
+            if (!upgradeFallbackDefaultTemplate.isEmpty()) {
+                templatesToCheck.add(upgradeFallbackDefaultTemplate);
+            }
+            for (String tpl : templatesToCheck) {
+                if (!mmoItemsHook.templateExists(tpl)) {
+                    plugin.getLogger().warning("[Config Validation] MMOItems Upgrade Template not found: '" + tpl
+                            + "'. Check /plugins/MMOItems/upgrade-templates.yml or upgrades.yml.");
+                }
+            }
+        }
     }
 
     private static double clampChance(double value) {
@@ -451,6 +496,25 @@ public final class ConfigManager {
 
     public int getUpgradeMinLevel() {
         return upgradeMinLevel;
+    }
+
+    public TemplateMode getUpgradeTemplateMode() {
+        return upgradeTemplateMode;
+    }
+
+    public String resolveFallbackUpgradeTemplate(String typeId) {
+        if (upgradeTemplateMode != TemplateMode.FALLBACK || typeId == null || typeId.isBlank()) {
+            return null;
+        }
+        String upper = typeId.trim().toUpperCase(Locale.ROOT);
+        if (upgradeFallbackBlockedTypes.contains(upper)) {
+            return null;
+        }
+        String mapped = upgradeFallbackTemplatesByType.get(upper);
+        if (mapped != null && !mapped.isBlank()) {
+            return mapped;
+        }
+        return upgradeFallbackDefaultTemplate.isBlank() ? null : upgradeFallbackDefaultTemplate;
     }
 
     public boolean isUpgradeEconomyEnabled() {
