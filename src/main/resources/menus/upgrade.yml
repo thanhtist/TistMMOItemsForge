@@ -3,11 +3,12 @@
 # DeluxeMenus-style customizable GUI layout. No hardcoded slots in Java!
 # ==============================================================
 # Supported Placeholders:
-#   %item_name%, %current_level%, %next_level%, %max_level%,
+#   %item_name%, %req_name%, %upgrade_material_name%, %lucky_stone_name%, %protection_scroll_name%,
+#   %current_level%, %next_level%, %max_level%,
 #   %base_chance%, %lucky_bonus%, %total_chance%,
 #   %cost%, %balance%, %downgrade_risk%, %downgrade_amount%,
 #   %protection_status%, %material_status%, %req_amount%, %cur_amount%, %status%
-#   + Any PlaceholderAPI placeholder if installed!
+#   + Any PlaceholderAPI placeholder (including %tistforge_req_name%, %tistforge_lucky_stone_name%, %tistforge_protection_scroll_name%)!
 
 menu:
   title: "&#FFAA00&l⚒ &8Nâng Cấp Trang Bị"
@@ -61,8 +62,8 @@ menu:
       glow: false
       name: "&d&lNguyên Liệu Nâng Cấp"
       lore:
-        - "&7Đặt nguyên liệu nâng cấp vào đây."
-        - "&7Yêu cầu hiện tại: &e%req_amount%"
+        - "&7Đặt %req_name% &7vào đây."
+        - "&7Số lượng yêu cầu: &e%req_amount%"
         - "&8(Bắt buộc khi tiến hành nâng cấp)"
 
     slot-lucky-stone:
@@ -73,7 +74,7 @@ menu:
       glow: false
       name: "&b&lĐá May Mắn &7(Tùy chọn)"
       lore:
-        - "&7Đặt đá may mắn vào đây để tăng tỷ lệ thành công."
+        - "&7Đặt %req_name% &7vào đây để tăng tỷ lệ thành công."
         - "&8(Không bắt buộc phải sử dụng)"
 
     slot-protection-scroll:
@@ -84,7 +85,7 @@ menu:
       glow: false
       name: "&a&lBùa Bảo Hộ &7(Tùy chọn)"
       lore:
-        - "&7Đặt bùa bảo hộ vào đây để chống rớt cấp khi thất bại."
+        - "&7Đặt %req_name% &7vào đây để chống rớt cấp khi thất bại."
         - "&8(Không bắt buộc phải sử dụng)"
 
     # ----------------------------------------------------------

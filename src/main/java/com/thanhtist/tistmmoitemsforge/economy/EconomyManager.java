@@ -1,6 +1,7 @@
 package com.thanhtist.tistmmoitemsforge.economy;
 
 import com.thanhtist.tistmmoitemsforge.config.ConfigManager;
+import com.thanhtist.tistmmoitemsforge.config.MessageManager;
 import com.thanhtist.tistmmoitemsforge.integration.VaultHook;
 import com.thanhtist.tistmmoitemsforge.util.TextUtil;
 import org.bukkit.OfflinePlayer;
@@ -13,25 +14,20 @@ public final class EconomyManager {
 
     private final JavaPlugin plugin;
     private final ConfigManager config;
+    private final MessageManager messages;
     private final VaultHook vaultHook;
 
-    public EconomyManager(JavaPlugin plugin, ConfigManager config, VaultHook vaultHook) {
+    public EconomyManager(JavaPlugin plugin, ConfigManager config, MessageManager messages, VaultHook vaultHook) {
         this.plugin = plugin;
         this.config = config;
+        this.messages = messages;
         this.vaultHook = vaultHook;
     }
 
-    /**
-     * Checks whether economy is enabled globally AND for a specific feature.
-     */
     public boolean isFeatureEconomyActive(boolean featureEnabled) {
         return config.isEconomyEnabled() && featureEnabled;
     }
 
-    /**
-     * Returns true if a transaction with economy enabled is allowed to proceed.
-     * Fail-closed: if economy is enabled and cost > 0, Vault + Economy provider MUST be ready.
-     */
     public boolean isAvailableForFeature(boolean featureEnabled, double cost) {
         if (!isFeatureEconomyActive(featureEnabled) || cost <= 0.0) {
             return true;
@@ -96,7 +92,7 @@ public final class EconomyManager {
 
     public String format(double amount) {
         if (amount <= 0.0) {
-            return "Miễn phí";
+            return messages.getPlaceholder("cost.free", "&aMiễn phí");
         }
         String suffix = config.getEconomySuffix();
         if (suffix == null || suffix.isEmpty()) {
@@ -108,7 +104,7 @@ public final class EconomyManager {
 
     public String formatBalance(OfflinePlayer player) {
         if (!vaultHook.isReady()) {
-            return "N/A";
+            return messages.getPlaceholder("not-available", "N/A");
         }
         String suffix = config.getEconomySuffix();
         if (suffix == null || suffix.isEmpty()) {

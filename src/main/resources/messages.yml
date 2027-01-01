@@ -94,3 +94,101 @@ admin:
   socket-updated: "%prefix%&aĐã cập nhật số ô ngọc trống của %item_name% &a(&e%player%&a): &f%old_sockets% &a➜ &b%new_sockets% &7(Tổng: %total_sockets% ô)."
   socket-updated-target: "%prefix%&aQuản trị viên đã cập nhật số ô ngọc trống của %item_name% &athành &b%new_sockets%&a."
   socket-nothing-to-remove: "%prefix%&eTrang bị của &f%player% &ehiện không có ô ngọc trống nào để xóa."
+
+# ==============================================================
+# Customizable Placeholder Display Values (GUI & Status Placeholders)
+# Chỉnh sửa tự do văn bản hiển thị cho các placeholder như %cost%,
+# %protection_status%, %downgrade_risk%, %status%, %req_name%...
+# Chạy /tforge reload để áp dụng ngay lập tức!
+# ==============================================================
+placeholders:
+  # Dấu ngăn cách khi một mục có nhiều vật phẩm MMOItems (ví dụ nhiều loại Đá May Mắn)
+  list-separator: "&7, "
+  # Hiển thị khi chưa có vật phẩm (%item_name%, %gem_name%, ...)
+  empty-item: "&7Trống"
+  not-available: "N/A"
+  max-level: "MAX"
+
+  # Hiển thị cho placeholder %cost%
+  cost:
+    undefined: "&7Chưa xác định"
+    free: "&aMiễn phí"
+    max: "&7—"
+
+  # Hiển thị cho placeholder %protection_status%
+  protection-status:
+    unused: "&7Không sử dụng"
+    active: "&bĐã kích hoạt"
+    invalid: "&cKhông hợp lệ"
+    not-enough: "&cKhông đủ (%cur%/%req%)"
+
+  # Hiển thị cho placeholder %downgrade_risk%
+  downgrade-risk:
+    none: "&aKhông"
+    protected: "&bCó (Đã được bảo hộ)"
+    yes: "&cCó (-%amount% cấp)"
+
+  # Hiển thị cho placeholder %material_status%
+  material-status:
+    missing: "&cThiếu nguyên liệu"
+    invalid: "&cKhông hợp lệ"
+    not-enough: "&cThiếu (%cur%/%req%)"
+    enough: "&aĐủ (%cur%/%req%)"
+
+  # Hiển thị cho placeholder %material_required% trong GUI Đục Lỗ
+  material-required:
+    yes: "&eCó"
+    no: "&aKhông yêu cầu"
+
+  # Hiển thị cho placeholder %selected_socket% trong GUI Khảm Ngọc
+  selected-socket:
+    none: "&7Chưa chọn"
+    format: "#%index% (%color%)"
+
+  # Hiển thị cho placeholder %status% trong GUI Nâng Cấp
+  upgrade-status:
+    missing-item: "&7Đặt vật phẩm cần nâng cấp"
+    stack-not-allowed: "&cChỉ nâng cấp từng trang bị (số lượng = 1)"
+    invalid-mmoitem: "&cKhông phải trang bị MMOItems"
+    type-not-allowed: "&cLoại trang bị này không thể nâng cấp"
+    no-upgrade-template: "&cTrang bị thiếu Upgrade Template"
+    template-not-found: "&cKhông tìm thấy Upgrade Template '%template%'"
+    max-level-reached: "&6Đã đạt cấp nâng cấp tối đa!"
+    missing-material: "&eHãy đặt nguyên liệu nâng cấp"
+    invalid-material: "&cNguyên liệu nâng cấp không hợp lệ"
+    not-enough-material: "&cKhông đủ nguyên liệu (%cur%/%req%)"
+    invalid-lucky-stone: "&cĐá may mắn không hợp lệ"
+    not-enough-lucky-stone: "&cKhông đủ đá may mắn"
+    invalid-protection-scroll: "&cBùa bảo hộ không hợp lệ"
+    not-enough-protection-scroll: "&cKhông đủ bùa bảo hộ"
+    economy-unavailable: "&cHệ thống tiền tệ chưa sẵn sàng"
+    not-enough-money: "&cKhông đủ tiền (%cost%)"
+    ready: "&aSẵn sàng nâng cấp!"
+
+  # Hiển thị cho placeholder %status% trong GUI Đục Lỗ
+  socket-status:
+    missing-item: "&7Đặt trang bị cần đục lỗ ngọc"
+    stack-not-allowed: "&cChỉ đục lỗ cho từng trang bị (số lượng = 1)"
+    invalid-mmoitem: "&cKhông phải trang bị MMOItems"
+    type-not-allowed: "&cLoại trang bị này không hỗ trợ đục lỗ"
+    max-sockets-reached: "&6Đã đạt giới hạn lỗ ngọc tối đa!"
+    missing-material: "&eHãy đặt nguyên liệu đục lỗ"
+    invalid-material: "&cNguyên liệu đục lỗ không hợp lệ"
+    not-enough-material: "&cKhông đủ nguyên liệu (%cur%/%req%)"
+    economy-unavailable: "&cHệ thống tiền tệ chưa sẵn sàng"
+    not-enough-money: "&cKhông đủ tiền (%cost%)"
+    ready: "&aSẵn sàng đục lỗ ngọc!"
+
+  # Hiển thị cho placeholder %status% trong GUI Khảm Ngọc
+  gemstone-status:
+    missing-item: "&7Đặt trang bị cần khảm ngọc"
+    stack-not-allowed: "&cChỉ khảm ngọc cho từng trang bị (số lượng = 1)"
+    invalid-mmoitem: "&cKhông phải trang bị MMOItems"
+    no-empty-socket: "&cTrang bị không còn lỗ ngọc trống!"
+    missing-gem: "&eHãy đặt Gem Stone vào ô ngọc"
+    invalid-gem: "&cVật phẩm không phải Gem Stone MMOItems"
+    no-socket-selected: "&eHãy chọn một lỗ ngọc trống ở hàng trên"
+    incompatible-socket: "&cMàu ngọc không khớp lỗ ngọc đã chọn"
+    economy-unavailable: "&cHệ thống tiền tệ chưa sẵn sàng"
+    not-enough-money: "&cKhông đủ tiền (%cost%)"
+    ready: "&aSẵn sàng khảm ngọc (100% thành công)!"

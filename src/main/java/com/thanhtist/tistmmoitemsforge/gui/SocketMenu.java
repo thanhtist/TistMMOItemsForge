@@ -63,6 +63,16 @@ public final class SocketMenu extends ForgeMenu {
     }
 
     @Override
+    protected Map<String, String> enrichInputSlotPlaceholders(int slot, Map<String, String> base) {
+        if (slot == materialSlot && base.containsKey("%socket_material_name%")) {
+            Map<String, String> copy = new HashMap<>(base);
+            copy.put("%req_name%", base.get("%socket_material_name%"));
+            return copy;
+        }
+        return base;
+    }
+
+    @Override
     public void render() {
         if (locked) {
             return;

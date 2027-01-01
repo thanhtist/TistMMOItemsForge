@@ -1,6 +1,7 @@
 package com.thanhtist.tistmmoitemsforge.gemstone;
 
 import com.thanhtist.tistmmoitemsforge.config.ConfigManager;
+import com.thanhtist.tistmmoitemsforge.config.MessageManager;
 import com.thanhtist.tistmmoitemsforge.economy.EconomyManager;
 import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
 import com.thanhtist.tistmmoitemsforge.model.SocketSlotInfo;
@@ -32,41 +33,47 @@ public final class GemstoneManager {
     }
 
     private final ConfigManager config;
+    private final MessageManager messages;
     private final MMOItemsHook mmoItems;
     private final EconomyManager economy;
 
-    public GemstoneManager(ConfigManager config, MMOItemsHook mmoItems, EconomyManager economy) {
+    public GemstoneManager(ConfigManager config, MessageManager messages, MMOItemsHook mmoItems, EconomyManager economy) {
         this.config = config;
+        this.messages = messages;
         this.mmoItems = mmoItems;
         this.economy = economy;
     }
 
     public GemstonePreview evaluate(Player player, ItemStack targetItem, ItemStack gemItem, int requestedSocketIndex) {
         double cost = economy.getEffectiveCost(config.isGemstoneEconomyEnabled(), config.getGemstoneCost());
+        String emptyText = messages.getPlaceholder("empty-item", "&7Trống");
+        String naText = messages.getPlaceholder("not-available", "N/A");
 
         Map<String, String> ph = new HashMap<>();
-        ph.put("%item_name%", TextUtil.getItemDisplayNameLegacy(targetItem));
-        ph.put("%gem_name%", TextUtil.getItemDisplayNameLegacy(gemItem));
-        ph.put("%gem_color%", "N/A");
+        ph.put("%item_name%", ItemStackUtil.isEmpty(targetItem) ? emptyText : TextUtil.getItemDisplayNameLegacy(targetItem));
+        ph.put("%gem_name%", ItemStackUtil.isEmpty(gemItem) ? emptyText : TextUtil.getItemDisplayNameLegacy(gemItem));
+        ph.put("%gem_color%", naText);
         ph.put("%socket_count%", "0");
         ph.put("%empty_sockets%", "0");
         ph.put("%filled_sockets%", "0");
-        ph.put("%selected_socket%", "&7Chưa chọn");
-        ph.put("%selected_socket_color%", "N/A");
-        ph.put("%cost%", economy.format(cost));
+        ph.put("%selected_socket%", messages.getPlaceholder("selected-socket.none", "&7Chưa chọn"));
+        ph.put("%selected_socket_color%", naText);
+        ph.put("%cost%", ItemStackUtil.isEmpty(targetItem)
+                ? messages.getPlaceholder("cost.undefined", "&7Chưa xác định")
+                : economy.format(cost));
         ph.put("%balance%", economy.formatBalance(player));
-        ph.put("%status%", "&7Đặt trang bị cần khảm ngọc");
+        ph.put("%status%", messages.getPlaceholder("gemstone-status.missing-item", "&7Đặt trang bị cần khảm ngọc"));
 
         if (ItemStackUtil.isEmpty(targetItem)) {
-            return new GemstonePreview(false, "gemstone.missing-item", ph, Collections.emptyList(), -1, null, "N/A", cost);
+            return new GemstonePreview(false, "gemstone.missing-item", ph, Collections.emptyList(), -1, null, naText, cost);
         }
         if (targetItem.getAmount() != 1) {
-            ph.put("%status%", "&cChỉ khảm ngọc cho từng trang bị (số lượng = 1)");
-            return new GemstonePreview(false, "gemstone.stack-not-allowed", ph, Collections.emptyList(), -1, null, "N/A", cost);
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.stack-not-allowed", "&cChỉ khảm ngọc cho từng trang bị (số lượng = 1)"));
+            return new GemstonePreview(false, "gemstone.stack-not-allowed", ph, Collections.emptyList(), -1, null, naText, cost);
         }
         if (!mmoItems.isMMOItem(targetItem)) {
-            ph.put("%status%", "&cKhông phải trang bị MMOItems");
-            return new GemstonePreview(false, "gemstone.invalid-mmoitem", ph, Collections.emptyList(), -1, null, "N/A", cost);
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.invalid-mmoitem", "&cKhông phải trang bị MMOItems"));
+            return new GemstonePreview(false, "gemstone.invalid-mmoitem", ph, Collections.emptyList(), -1, null, naText, cost);
         }
 
         List<SocketSlotInfo> sockets = mmoItems.inspectSockets(targetItem);
@@ -84,11 +91,10 @@ public final class GemstoneManager {
         ph.put("%filled_sockets%", String.valueOf(filledCount));
 
         if (emptyCount <= 0) {
-            ph.put("%status%", "&cTrang bị không còn lỗ ngọc trống!");
-            return new GemstonePreview(false, "gemstone.no-empty-socket", ph, sockets, -1, null, "N/A", cost);
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.no-empty-socket", "&cTrang bị không còn lỗ ngọc trống!"));
+            return new GemstonePreview(false, "gemstone.no-empty-socket", ph, sockets, -1, null, naText, cost);
         }
 
-        // Resolve requested socket selection (must be an empty socket)
         int selectedIdx = -1;
         SocketSlotInfo selectedInfo = null;
         if (requestedSocketIndex >= 0 && requestedSocketIndex < sockets.size()) {
@@ -101,10 +107,9 @@ public final class GemstoneManager {
 
         boolean hasGem = !ItemStackUtil.isEmpty(gemItem);
         boolean validGem = hasGem && mmoItems.isGemStone(gemItem);
-        String gemColor = validGem ? mmoItems.getGemColor(gemItem) : "N/A";
+        String gemColor = validGem ? mmoItems.getGemColor(gemItem) : naText;
         ph.put("%gem_color%", gemColor);
 
-        // Auto-select first compatible empty socket if configured and none currently selected
         if (selectedInfo == null && config.isGemstoneAutoSelectSocket()) {
             for (int i = 0; i < sockets.size(); i++) {
                 SocketSlotInfo candidate = sockets.get(i);
@@ -128,38 +133,40 @@ public final class GemstoneManager {
         }
 
         if (selectedInfo != null) {
-            ph.put("%selected_socket%", "#" + selectedInfo.index() + " (" + selectedInfo.socketColor() + ")");
+            ph.put("%selected_socket%", messages.getPlaceholder("selected-socket.format", "#%index% (%color%)",
+                    Map.of("%index%", String.valueOf(selectedInfo.index()), "%color%", selectedInfo.socketColor())));
             ph.put("%selected_socket_color%", selectedInfo.socketColor());
         }
 
         if (!hasGem) {
-            ph.put("%status%", "&eHãy đặt Gem Stone vào ô ngọc");
-            return new GemstonePreview(false, "gemstone.missing-gem", ph, sockets, selectedIdx, selectedInfo, "N/A", cost);
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.missing-gem", "&eHãy đặt Gem Stone vào ô ngọc"));
+            return new GemstonePreview(false, "gemstone.missing-gem", ph, sockets, selectedIdx, selectedInfo, naText, cost);
         }
         if (!validGem) {
-            ph.put("%status%", "&cVật phẩm không phải Gem Stone MMOItems");
-            return new GemstonePreview(false, "gemstone.invalid-gem", ph, sockets, selectedIdx, selectedInfo, "N/A", cost);
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.invalid-gem", "&cVật phẩm không phải Gem Stone MMOItems"));
+            return new GemstonePreview(false, "gemstone.invalid-gem", ph, sockets, selectedIdx, selectedInfo, naText, cost);
         }
         if (selectedInfo == null) {
-            ph.put("%status%", "&eHãy chọn một lỗ ngọc trống ở hàng trên");
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.no-socket-selected", "&eHãy chọn một lỗ ngọc trống ở hàng trên"));
             return new GemstonePreview(false, "gemstone.no-socket-selected", ph, sockets, -1, null, gemColor, cost);
         }
 
         if (!mmoItems.isSocketColorCompatible(gemColor, selectedInfo.socketColor())) {
-            ph.put("%status%", "&cMàu ngọc không khớp lỗ ngọc đã chọn");
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.incompatible-socket", "&cMàu ngọc không khớp lỗ ngọc đã chọn"));
             return new GemstonePreview(false, "gemstone.incompatible-socket", ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
         }
 
         if (!economy.isAvailableForFeature(config.isGemstoneEconomyEnabled(), cost)) {
-            ph.put("%status%", "&cHệ thống tiền tệ chưa sẵn sàng");
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.economy-unavailable", "&cHệ thống tiền tệ chưa sẵn sàng"));
             return new GemstonePreview(false, "general.economy-unavailable", ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
         }
         if (!economy.hasEnough(player, config.isGemstoneEconomyEnabled(), cost)) {
-            ph.put("%status%", "&cKhông đủ tiền (" + economy.format(cost) + ")");
+            ph.put("%status%", messages.getPlaceholder("gemstone-status.not-enough-money", "&cKhông đủ tiền (%cost%)",
+                    Map.of("%cost%", economy.format(cost))));
             return new GemstonePreview(false, "general.not-enough-money", ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
         }
 
-        ph.put("%status%", "&aSẵn sàng khảm ngọc (100% thành công)!");
+        ph.put("%status%", messages.getPlaceholder("gemstone-status.ready", "&aSẵn sàng khảm ngọc (100% thành công)!"));
         return new GemstonePreview(true, null, ph, sockets, selectedIdx, selectedInfo, gemColor, cost);
     }
 }

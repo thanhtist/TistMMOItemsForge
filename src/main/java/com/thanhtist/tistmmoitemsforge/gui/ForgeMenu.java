@@ -288,6 +288,14 @@ public abstract class ForgeMenu {
     }
 
     /**
+     * Allows subclasses to override slot-specific placeholders (such as %req_name%) when rendering
+     * placeholder icons for each input slot.
+     */
+    protected Map<String, String> enrichInputSlotPlaceholders(int slot, Map<String, String> basePlaceholders) {
+        return basePlaceholders;
+    }
+
+    /**
      * Renders every input slot: shows the player's real placed item if present, or its
      * configured placeholder icon (name + lore) if empty.
      */
@@ -303,7 +311,8 @@ public abstract class ForgeMenu {
                 String placeholderKey = getPlaceholderButtonKey(slot);
                 MenuButtonConfig placeholderBtn = placeholderKey != null ? menuConfig.getButton(placeholderKey) : null;
                 if (placeholderBtn != null && placeholderBtn.enabled()) {
-                    inventory.setItem(slot, ItemStackUtil.buildButton(placeholderBtn, player, placeholders));
+                    Map<String, String> slotPh = enrichInputSlotPlaceholders(slot, placeholders);
+                    inventory.setItem(slot, ItemStackUtil.buildButton(placeholderBtn, player, slotPh));
                 } else {
                     inventory.setItem(slot, null);
                 }

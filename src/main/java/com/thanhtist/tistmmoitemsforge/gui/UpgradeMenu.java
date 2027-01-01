@@ -82,6 +82,26 @@ public final class UpgradeMenu extends ForgeMenu {
     }
 
     @Override
+    protected Map<String, String> enrichInputSlotPlaceholders(int slot, Map<String, String> base) {
+        if (slot == materialSlot && base.containsKey("%upgrade_material_name%")) {
+            Map<String, String> copy = new HashMap<>(base);
+            copy.put("%req_name%", base.get("%upgrade_material_name%"));
+            return copy;
+        }
+        if (slot == luckySlot && base.containsKey("%lucky_stone_name%")) {
+            Map<String, String> copy = new HashMap<>(base);
+            copy.put("%req_name%", base.get("%lucky_stone_name%"));
+            return copy;
+        }
+        if (slot == protectionSlot && base.containsKey("%protection_scroll_name%")) {
+            Map<String, String> copy = new HashMap<>(base);
+            copy.put("%req_name%", base.get("%protection_scroll_name%"));
+            return copy;
+        }
+        return base;
+    }
+
+    @Override
     public void render() {
         if (locked) {
             return;

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Loads and sends formatted messages from messages.yml with PlaceholderAPI & prefix support.
+ * Loads and sends formatted messages and customizable placeholder texts from messages.yml.
  */
 public final class MessageManager {
 
@@ -69,5 +69,34 @@ public final class MessageManager {
             return fallback;
         }
         return yaml.getString(path, fallback);
+    }
+
+    /**
+     * Reads a customizable placeholder text from `messages.yml -> placeholders.<subPath>`.
+     */
+    public String getPlaceholder(String subPath, String fallback) {
+        if (yaml == null || subPath == null || subPath.isBlank()) {
+            return fallback;
+        }
+        return yaml.getString("placeholders." + subPath, fallback);
+    }
+
+    /**
+     * Reads a customizable placeholder text from `messages.yml -> placeholders.<subPath>`
+     * and applies inline replacements (e.g. %cur%, %req%, %amount%, %cost%).
+     */
+    public String getPlaceholder(String subPath, String fallback, Map<String, String> replacements) {
+        String value = getPlaceholder(subPath, fallback);
+        if (value == null) {
+            return fallback;
+        }
+        if (replacements != null && !replacements.isEmpty()) {
+            for (Map.Entry<String, String> entry : replacements.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    value = value.replace(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        return value;
     }
 }

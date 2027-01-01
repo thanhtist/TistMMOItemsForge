@@ -4,12 +4,15 @@ import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
 import com.thanhtist.tistmmoitemsforge.model.ForgeMenuType;
 import com.thanhtist.tistmmoitemsforge.model.MMOItemRef;
 import com.thanhtist.tistmmoitemsforge.util.EffectUtil;
+import com.thanhtist.tistmmoitemsforge.util.TextUtil;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -422,7 +425,8 @@ public final class ConfigManager {
             }
             int amount = Math.max(1, itemSec.getInt("amount", 1));
             double bonus = Math.max(0.0, itemSec.getDouble("bonus-chance", defaultBonus));
-            MMOItemRef ref = new MMOItemRef(key, type, id, amount, bonus);
+            String displayName = itemSec.getString("display-name", "");
+            MMOItemRef ref = new MMOItemRef(key, type, id, amount, bonus, displayName);
             target.put(ref.canonicalKey(), ref);
         }
     }
@@ -600,6 +604,64 @@ public final class ConfigManager {
             return null;
         }
         return protectionScrolls.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+    }
+
+    public Collection<MMOItemRef> getUpgradeMaterials() {
+        return Collections.unmodifiableCollection(upgradeMaterials.values());
+    }
+
+    public Collection<MMOItemRef> getLuckyStones() {
+        return Collections.unmodifiableCollection(luckyStones.values());
+    }
+
+    public Collection<MMOItemRef> getProtectionScrolls() {
+        return Collections.unmodifiableCollection(protectionScrolls.values());
+    }
+
+    public Collection<MMOItemRef> getSocketMaterials() {
+        return Collections.unmodifiableCollection(socketMaterials.values());
+    }
+
+    /**
+     * Resolves display names of configured MMOItems (using optional `display-name` override or live MMOItems ItemStack).
+     * Prefers items that actually exist in MMOItems so uncreated example entries do not clutter the list.
+     */
+    public String resolveItemListNames(
+            Collection<MMOItemRef> refs,
+            MMOItemsHook mmoItems,
+            String separator,
+            String emptyFallback
+    ) {
+        if (refs == null || refs.isEmpty()) {
+            return emptyFallback != null ? emptyFallback : "";
+        }
+        String sep = separator != null ? separator : "&7, ";
+        List<String> resolvedExisting = new ArrayList<>();
+        List<String> fallbackAll = new ArrayList<>();
+
+        for (MMOItemRef ref : refs) {
+            if (ref.displayName() != null && !ref.displayName().isBlank()) {
+                resolvedExisting.add(ref.displayName());
+                fallbackAll.add(ref.displayName());
+                continue;
+            }
+            ItemStack mmoStack = (mmoItems != null && mmoItems.isReady())
+                    ? MMOItemsHook.getItemStack(ref.type(), ref.id())
+                    : null;
+            if (mmoStack != null && !mmoStack.getType().isAir()) {
+                String name = TextUtil.getItemDisplayNameLegacy(mmoStack);
+                resolvedExisting.add(name);
+                fallbackAll.add(name);
+            } else {
+                fallbackAll.add("&f" + ref.id());
+            }
+        }
+
+        List<String> chosen = !resolvedExisting.isEmpty() ? resolvedExisting : fallbackAll;
+        if (chosen.isEmpty()) {
+            return emptyFallback != null ? emptyFallback : "";
+        }
+        return String.join(sep, chosen);
     }
 
     public boolean isLuckyStoneEnabled() {

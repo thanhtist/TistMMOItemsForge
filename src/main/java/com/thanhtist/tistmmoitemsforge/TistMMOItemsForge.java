@@ -81,7 +81,7 @@ public final class TistMMOItemsForge extends JavaPlugin {
         // 4. Hook Vault Economy
         this.vaultHook = new VaultHook();
         boolean vaultReady = vaultHook.hook();
-        this.economyManager = new EconomyManager(this, configManager, vaultHook);
+        this.economyManager = new EconomyManager(this, configManager, messageManager, vaultHook);
         if (vaultReady) {
             getLogger().info("Hooked Vault v" + vaultHook.getVaultVersion()
                     + " (Economy provider: " + vaultHook.getProviderName() + ").");
@@ -94,13 +94,16 @@ public final class TistMMOItemsForge extends JavaPlugin {
 
         // 5. Initialize managers & processors
         this.animationManager = new AnimationManager(this, configManager, effectUtil);
-        this.upgradeManager = new UpgradeManager(configManager, mmoItemsHook, economyManager);
+        this.upgradeManager = new UpgradeManager(configManager, messageManager, mmoItemsHook, economyManager);
         this.upgradeProcessor = new UpgradeProcessor(this, configManager, mmoItemsHook, economyManager);
-        this.socketManager = new SocketManager(configManager, mmoItemsHook, economyManager);
+        this.socketManager = new SocketManager(configManager, messageManager, mmoItemsHook, economyManager);
         this.socketProcessor = new SocketProcessor(this, configManager, mmoItemsHook, economyManager);
-        this.gemstoneManager = new GemstoneManager(configManager, mmoItemsHook, economyManager);
+        this.gemstoneManager = new GemstoneManager(configManager, messageManager, mmoItemsHook, economyManager);
         this.gemstoneProcessor = new GemstoneProcessor(this, configManager, mmoItemsHook, economyManager);
         this.menuManager = new MenuManager(this);
+
+        // Register PlaceholderAPI expansion (%tistforge_...%) if PlaceholderAPI is installed
+        PlaceholderHook.registerExpansion(this);
 
         // 6. Register command & listener
         ForgeCommand forgeCommand = new ForgeCommand(this);
@@ -124,6 +127,7 @@ public final class TistMMOItemsForge extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        PlaceholderHook.unregisterExpansion();
         if (customCommandManager != null) {
             customCommandManager.unregisterAll(false);
         }
@@ -147,6 +151,7 @@ public final class TistMMOItemsForge extends JavaPlugin {
                 customCommandManager.syncFromConfig();
             }
             PlaceholderHook.init();
+            PlaceholderHook.registerExpansion(this);
             if (!vaultHook.isReady()) {
                 vaultHook.hook();
             }

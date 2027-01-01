@@ -11,8 +11,13 @@ public record MMOItemRef(
         String type,
         String id,
         int amount,
-        double bonusChance
+        double bonusChance,
+        String displayName
 ) {
+    public MMOItemRef(String key, String type, String id, int amount, double bonusChance) {
+        this(key, type, id, amount, bonusChance, "");
+    }
+
     public MMOItemRef {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(id, "id");
@@ -20,6 +25,7 @@ public record MMOItemRef(
         id = id.trim().toUpperCase(Locale.ROOT);
         amount = Math.max(1, amount);
         bonusChance = Math.max(0.0, bonusChance);
+        displayName = displayName == null ? "" : displayName.trim();
     }
 
     public String canonicalKey() {
