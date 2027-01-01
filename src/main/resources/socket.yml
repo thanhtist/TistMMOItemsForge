@@ -1,0 +1,53 @@
+# ==============================================================
+# TistMMOItemsForge - Gem Socketing Configuration (socket.yml)
+# ==============================================================
+# Adds native MMOItems empty gem sockets via GemSocketsData.
+
+socket:
+  # Maximum total sockets (filled + empty) allowed per item
+  max-sockets: 5
+
+  # Default socket color added on success ("Uncolored" accepts any Gem Stone color)
+  default-color: "Uncolored"
+
+  # Whitelist of allowed MMOItems types (leave empty [] to allow all types except blocked-types)
+  allowed-types: []
+
+  # Blacklist of MMOItems types that cannot receive gem sockets
+  blocked-types:
+    - MATERIAL
+    - GEM_STONE
+    - CONSUMABLE
+    - MISCELLANEOUS
+    - BLOCK
+
+  # Success chance (%) keyed by CURRENT total socket count on the item
+  default-success-chance: 5.0
+  success-chance:
+    0: 50.0
+    1: 30.0
+    2: 20.0
+    3: 10.0
+    4: 5.0
+
+  # Optional material requirement for socketing (disabled by default per specification)
+  material:
+    enabled: false
+    # Consume material on failure too (if material.enabled is true)
+    consume-on-fail: true
+    items:
+      socket_chisel:
+        type: MATERIAL
+        id: SOCKET_CHISEL
+        amount: 1
+
+  # Independent economy toggle & per-socket-count costs
+  economy:
+    enabled: true
+    default-cost: 50000
+    costs:
+      0: 50000
+      1: 100000
+      2: 200000
+      3: 350000
+      4: 500000

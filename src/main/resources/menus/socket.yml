@@ -1,0 +1,131 @@
+# ==============================================================
+# TistMMOItemsForge - Socket Punching Menu Configuration (menus/socket.yml)
+# ==============================================================
+# Supported Placeholders:
+#   %item_name%, %socket_count%, %next_socket%, %max_sockets%,
+#   %socket_color%, %chance%, %cost%, %balance%,
+#   %req_amount%, %cur_amount%, %material_required%, %status%
+
+menu:
+  title: "&#55CCFF&l◈ &8Đục Lỗ Ngọc"
+  size: 54
+
+  slots:
+    item: 22
+    # Only interactive when socket.material.enabled is true in socket.yml
+    material: 31
+    preview: 13
+    info: 4
+    cancel: 38
+    confirm: 40
+    close: 42
+    animation_inner: [12, 14, 21, 23, 30, 32]
+    animation_ring: [10, 11, 12, 14, 15, 16, 25, 34, 33, 32, 30, 29, 28, 19]
+    animation_outer: [0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+
+  filler:
+    enabled: true
+    material: BLACK_STAINED_GLASS_PANE
+    custom-model-data: 0
+    amount: 1
+    name: " "
+    lore: []
+
+  buttons:
+    info:
+      enabled: true
+      material: BOOK
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&#55CCFF&lThông Tin Đục Lỗ Ngọc"
+      lore:
+        - "&8&m------------------------------"
+        - "&7Trang bị: &f%item_name%"
+        - "&7Số lỗ hiện có: &e%socket_count%&7/&6%max_sockets%"
+        - "&7Lỗ tiếp theo: &b#%next_socket% &7(%socket_color%)"
+        - "&7Tỷ lệ thành công: &a&l%chance%%"
+        - "&7Chi phí: &6%cost%"
+        - "&7Số dư: &e%balance%"
+        - "&8&m------------------------------"
+        - "&7Thất bại sẽ &aKHÔNG &7làm hỏng hay giảm cấp trang bị."
+        - "&7Trạng thái: %status%"
+
+    preview-empty:
+      enabled: true
+      material: SMITHING_TABLE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&b&lÔ Đục Lỗ Ngọc"
+      lore:
+        - "&7Đặt trang bị MMOItems vào ô ngay bên dưới"
+        - "&7để kiểm tra tỷ lệ đục lỗ ngọc mới."
+
+    confirm-ready:
+      enabled: true
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&a&l✔ XÁC NHẬN ĐỤC LỖ NGỌC"
+      lore:
+        - "&7Nhấn để đục thêm 1 lỗ ngọc trống."
+        - ""
+        - "&7Số lỗ hiện tại: &e%socket_count%&7/&6%max_sockets%"
+        - "&7Tỷ lệ thành công: &a&l%chance%%"
+        - "&7Chi phí: &6%cost%"
+
+    confirm-disabled:
+      enabled: true
+      material: RED_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&l✖ CHƯA THỂ ĐỤC LỖ"
+      lore:
+        - "&7Trạng thái: %status%"
+        - ""
+        - "&7Chi phí dự kiến: &6%cost%"
+        - "&7Số dư hiện có: &e%balance%"
+
+    cancel:
+      enabled: true
+      material: ORANGE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&6&l↺ HOÀN TRẢ VẬT PHẨM"
+      lore:
+        - "&7Lấy lại trang bị về túi đồ của bạn."
+
+    close:
+      enabled: true
+      material: BARRIER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&lĐÓNG GIAO DIỆN"
+      lore:
+        - "&7Đóng menu và trả lại toàn bộ vật phẩm."
+
+  decorations:
+    border_accent:
+      enabled: true
+      slots: [0, 1, 2, 3, 5, 6, 7, 8, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+      material: GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: " "
+      lore: []
+    side_accent:
+      enabled: true
+      slots: [21, 23]
+      material: CYAN_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&b✦ Vị Trí Trang Bị ✦"
+      lore:
+        - "&7Đặt trang bị cần đục lỗ vào ô ở giữa."

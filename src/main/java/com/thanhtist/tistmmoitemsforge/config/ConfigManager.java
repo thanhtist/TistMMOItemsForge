@@ -1,0 +1,611 @@
+package com.thanhtist.tistmmoitemsforge.config;
+
+import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
+import com.thanhtist.tistmmoitemsforge.model.MMOItemRef;
+import com.thanhtist.tistmmoitemsforge.util.EffectUtil;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.logging.Logger;
+
+/**
+ * Central configuration loader and validator for all plugin YAML files.
+ */
+public final class ConfigManager {
+
+    public record UpgradeLevelSpec(double successChance, int materialAmountOverride) {
+    }
+
+    public record AnimationFeatureConfig(
+            boolean enabled,
+            int durationTicks,
+            int stepIntervalTicks,
+            int resultDisplayTicks,
+            String chargingMaterial,
+            int chargingCmd,
+            String chargingAccentMaterial,
+            int chargingAccentCmd,
+            String successMaterial,
+            int successCmd,
+            String successAccentMaterial,
+            int successAccentCmd,
+            String failMaterial,
+            int failCmd,
+            String failAccentMaterial,
+            int failAccentCmd
+    ) {
+    }
+
+    private final JavaPlugin plugin;
+    private final EffectUtil effectUtil;
+
+    // General & Economy
+    private boolean debug;
+    private long confirmCooldownMs;
+    private boolean validateMmoItemsOnLoad;
+    private boolean economyEnabled;
+    private String economyFormat;
+    private String economySuffix;
+
+    // Animations
+    private boolean animationMasterEnabled;
+    private AnimationFeatureConfig upgradeAnimConfig;
+    private AnimationFeatureConfig socketAnimConfig;
+    private AnimationFeatureConfig gemstoneAnimConfig;
+
+    // Upgrade config
+    private int upgradeMaxLevel;
+    private int upgradeMinLevel;
+    private boolean upgradeEconomyEnabled;
+    private double upgradeDefaultCost;
+    private final Map<Integer, Double> upgradeCosts = new HashMap<>();
+    private double upgradeDefaultChance;
+    private final Map<Integer, UpgradeLevelSpec> upgradeLevels = new HashMap<>();
+    private final Map<String, MMOItemRef> upgradeMaterials = new LinkedHashMap<>();
+    private final Map<String, MMOItemRef> luckyStones = new LinkedHashMap<>();
+    private final Map<String, MMOItemRef> protectionScrolls = new LinkedHashMap<>();
+    private boolean luckyStoneEnabled;
+    private double luckyStoneDefaultBonus;
+    private double luckyStoneMaxChance;
+    private boolean luckyStoneConsumeOnFail;
+    private boolean protectionEnabled;
+    private boolean protectionPreventDowngrade;
+    private boolean protectionConsumeOnFail;
+    private boolean protectionConsumeOnSuccess;
+    private boolean downgradeEnabled;
+    private final Set<Integer> downgradeLevels = new HashSet<>();
+    private int downgradeAmount;
+
+    // Socket config
+    private int socketMaxSockets;
+    private String socketDefaultColor;
+    private final Set<String> socketAllowedTypes = new HashSet<>();
+    private final Set<String> socketBlockedTypes = new HashSet<>();
+    private double socketDefaultChance;
+    private final Map<Integer, Double> socketChances = new HashMap<>();
+    private boolean socketMaterialEnabled;
+    private boolean socketMaterialConsumeOnFail;
+    private final Map<String, MMOItemRef> socketMaterials = new LinkedHashMap<>();
+    private boolean socketEconomyEnabled;
+    private double socketDefaultCost;
+    private final Map<Integer, Double> socketCosts = new HashMap<>();
+
+    // Gemstone config
+    private boolean gemstoneAutoSelectSocket;
+    private boolean gemstoneEconomyEnabled;
+    private double gemstoneCost;
+
+    // Menus
+    private MenuConfig upgradeMenuConfig;
+    private MenuConfig socketMenuConfig;
+    private MenuConfig gemstoneMenuConfig;
+
+    public ConfigManager(JavaPlugin plugin, EffectUtil effectUtil) {
+        this.plugin = plugin;
+        this.effectUtil = effectUtil;
+    }
+
+    public void reload(MMOItemsHook mmoItemsHook) {
+        saveDefaultIfMissing("config.yml");
+        saveDefaultIfMissing("messages.yml");
+        saveDefaultIfMissing("upgrades.yml");
+        saveDefaultIfMissing("socket.yml");
+        saveDefaultIfMissing("gemstone.yml");
+        saveDefaultIfMissing("menus/upgrade.yml");
+        saveDefaultIfMissing("menus/socket.yml");
+        saveDefaultIfMissing("menus/gemstone.yml");
+
+        YamlConfiguration mainYaml = loadYaml("config.yml");
+        YamlConfiguration upgradesYaml = loadYaml("upgrades.yml");
+        YamlConfiguration socketYaml = loadYaml("socket.yml");
+        YamlConfiguration gemstoneYaml = loadYaml("gemstone.yml");
+        YamlConfiguration upgradeMenuYaml = loadYaml("menus/upgrade.yml");
+        YamlConfiguration socketMenuYaml = loadYaml("menus/socket.yml");
+        YamlConfiguration gemstoneMenuYaml = loadYaml("menus/gemstone.yml");
+
+        loadMainConfig(mainYaml);
+        loadUpgradesConfig(upgradesYaml);
+        loadSocketConfig(socketYaml);
+        loadGemstoneConfig(gemstoneYaml);
+
+        Logger logger = plugin.getLogger();
+        this.upgradeMenuConfig = MenuConfig.load("menus/upgrade.yml", upgradeMenuYaml, logger);
+        this.socketMenuConfig = MenuConfig.load("menus/socket.yml", socketMenuYaml, logger);
+        this.gemstoneMenuConfig = MenuConfig.load("menus/gemstone.yml", gemstoneMenuYaml, logger);
+
+        if (validateMmoItemsOnLoad && mmoItemsHook != null && mmoItemsHook.isReady()) {
+            validateConfiguredMMOItems(mmoItemsHook);
+        }
+    }
+
+    private void saveDefaultIfMissing(String resourcePath) {
+        File target = new File(plugin.getDataFolder(), resourcePath);
+        if (!target.exists()) {
+            if (target.getParentFile() != null && !target.getParentFile().exists()) {
+                target.getParentFile().mkdirs();
+            }
+            plugin.saveResource(resourcePath, false);
+        }
+    }
+
+    private YamlConfiguration loadYaml(String relativePath) {
+        File file = new File(plugin.getDataFolder(), relativePath);
+        return YamlConfiguration.loadConfiguration(file);
+    }
+
+    private void loadMainConfig(YamlConfiguration yaml) {
+        this.debug = yaml.getBoolean("general.debug", false);
+        this.confirmCooldownMs = Math.max(100L, yaml.getLong("general.confirm-cooldown-ms", 800L));
+        this.validateMmoItemsOnLoad = yaml.getBoolean("general.validate-mmoitems-on-load", true);
+
+        this.economyEnabled = yaml.getBoolean("economy.enabled", true);
+        this.economyFormat = yaml.getString("economy.format", "#,###");
+        this.economySuffix = yaml.getString("economy.currency-suffix", " Xu");
+
+        this.animationMasterEnabled = yaml.getBoolean("animation.enabled", true);
+        this.upgradeAnimConfig = parseAnimConfig(yaml.getConfigurationSection("animation.upgrade"),
+                "ORANGE_STAINED_GLASS_PANE", "YELLOW_STAINED_GLASS_PANE",
+                "LIME_STAINED_GLASS_PANE", "EMERALD",
+                "RED_STAINED_GLASS_PANE", "GRAY_STAINED_GLASS_PANE");
+        this.socketAnimConfig = parseAnimConfig(yaml.getConfigurationSection("animation.socket"),
+                "LIGHT_BLUE_STAINED_GLASS_PANE", "CYAN_STAINED_GLASS_PANE",
+                "LIME_STAINED_GLASS_PANE", "AMETHYST_SHARD",
+                "RED_STAINED_GLASS_PANE", "GRAY_STAINED_GLASS_PANE");
+        this.gemstoneAnimConfig = parseGemAnimConfig(yaml.getConfigurationSection("animation.gemstone"));
+
+        effectUtil.load(yaml.getConfigurationSection("sounds"), yaml.getConfigurationSection("particles"));
+    }
+
+    private AnimationFeatureConfig parseAnimConfig(
+            ConfigurationSection sec,
+            String defCharge, String defChargeAccent,
+            String defSuccess, String defSuccessAccent,
+            String defFail, String defFailAccent
+    ) {
+        if (sec == null) {
+            return new AnimationFeatureConfig(true, 36, 2, 22,
+                    defCharge, 0, defChargeAccent, 0,
+                    defSuccess, 0, defSuccessAccent, 0,
+                    defFail, 0, defFailAccent, 0);
+        }
+        return new AnimationFeatureConfig(
+                sec.getBoolean("enabled", true),
+                Math.max(4, sec.getInt("duration-ticks", 36)),
+                Math.max(1, sec.getInt("step-interval-ticks", 2)),
+                Math.max(4, sec.getInt("result-display-ticks", 22)),
+                sec.getString("charging-material", defCharge),
+                sec.getInt("charging-custom-model-data", 0),
+                sec.getString("charging-accent-material", defChargeAccent),
+                sec.getInt("charging-accent-custom-model-data", 0),
+                sec.getString("success-material", defSuccess),
+                sec.getInt("success-custom-model-data", 0),
+                sec.getString("success-accent-material", defSuccessAccent),
+                sec.getInt("success-accent-custom-model-data", 0),
+                sec.getString("fail-material", defFail),
+                sec.getInt("fail-custom-model-data", 0),
+                sec.getString("fail-accent-material", defFailAccent),
+                sec.getInt("fail-accent-custom-model-data", 0)
+        );
+    }
+
+    private AnimationFeatureConfig parseGemAnimConfig(ConfigurationSection sec) {
+        if (sec == null) {
+            return new AnimationFeatureConfig(true, 24, 2, 20,
+                    "MAGENTA_STAINED_GLASS_PANE", 0, "PURPLE_STAINED_GLASS_PANE", 0,
+                    "LIME_STAINED_GLASS_PANE", 0, "EMERALD", 0,
+                    "RED_STAINED_GLASS_PANE", 0, "GRAY_STAINED_GLASS_PANE", 0);
+        }
+        return new AnimationFeatureConfig(
+                sec.getBoolean("enabled", true),
+                Math.max(4, sec.getInt("duration-ticks", 24)),
+                Math.max(1, sec.getInt("step-interval-ticks", 2)),
+                Math.max(4, sec.getInt("result-display-ticks", 20)),
+                sec.getString("energy-material", "MAGENTA_STAINED_GLASS_PANE"),
+                sec.getInt("energy-custom-model-data", 0),
+                sec.getString("energy-trail-material", "PURPLE_STAINED_GLASS_PANE"),
+                sec.getInt("energy-trail-custom-model-data", 0),
+                sec.getString("success-material", "LIME_STAINED_GLASS_PANE"),
+                sec.getInt("success-custom-model-data", 0),
+                "EMERALD", 0,
+                "RED_STAINED_GLASS_PANE", 0,
+                "GRAY_STAINED_GLASS_PANE", 0
+        );
+    }
+
+    private void loadUpgradesConfig(YamlConfiguration yaml) {
+        this.upgradeMaxLevel = Math.max(1, yaml.getInt("upgrade.max-level", 15));
+        this.upgradeMinLevel = Math.max(0, yaml.getInt("upgrade.min-level", 0));
+
+        this.upgradeEconomyEnabled = yaml.getBoolean("upgrade.economy.enabled", true);
+        this.upgradeDefaultCost = Math.max(0.0, yaml.getDouble("upgrade.economy.default-cost", 10000.0));
+        this.upgradeCosts.clear();
+        ConfigurationSection costsSec = yaml.getConfigurationSection("upgrade.economy.costs");
+        if (costsSec != null) {
+            for (String key : costsSec.getKeys(false)) {
+                try {
+                    int lvl = Integer.parseInt(key);
+                    upgradeCosts.put(lvl, Math.max(0.0, costsSec.getDouble(key, upgradeDefaultCost)));
+                } catch (NumberFormatException e) {
+                    plugin.getLogger().warning("Invalid level key '" + key + "' in upgrades.yml -> upgrade.economy.costs");
+                }
+            }
+        }
+
+        this.upgradeDefaultChance = clampChance(yaml.getDouble("upgrade.default-success-chance", 50.0));
+        this.upgradeLevels.clear();
+        ConfigurationSection levelsSec = yaml.getConfigurationSection("upgrade.levels");
+        if (levelsSec != null) {
+            for (String key : levelsSec.getKeys(false)) {
+                try {
+                    int lvl = Integer.parseInt(key);
+                    ConfigurationSection lvlSec = levelsSec.getConfigurationSection(key);
+                    if (lvlSec != null) {
+                        double chance = clampChance(lvlSec.getDouble("success-chance", upgradeDefaultChance));
+                        int matAmt = lvlSec.getInt("material-amount", -1);
+                        upgradeLevels.put(lvl, new UpgradeLevelSpec(chance, matAmt));
+                        if (lvlSec.contains("cost") && !upgradeCosts.containsKey(lvl)) {
+                            upgradeCosts.put(lvl, Math.max(0.0, lvlSec.getDouble("cost", upgradeDefaultCost)));
+                        }
+                    }
+                } catch (NumberFormatException e) {
+                    plugin.getLogger().warning("Invalid level key '" + key + "' in upgrades.yml -> upgrade.levels");
+                }
+            }
+        }
+
+        this.luckyStoneEnabled = yaml.getBoolean("lucky-stone.enabled", true);
+        this.luckyStoneDefaultBonus = Math.max(0.0, yaml.getDouble("lucky-stone.bonus-chance", 10.0));
+        this.luckyStoneMaxChance = clampChance(yaml.getDouble("lucky-stone.max-chance", 100.0));
+        this.luckyStoneConsumeOnFail = yaml.getBoolean("lucky-stone.consume-on-fail", true);
+
+        this.protectionEnabled = yaml.getBoolean("protection-scroll.enabled", true);
+        this.protectionPreventDowngrade = yaml.getBoolean("protection-scroll.prevent-downgrade", true);
+        this.protectionConsumeOnFail = yaml.getBoolean("protection-scroll.consume-on-fail", true);
+        this.protectionConsumeOnSuccess = yaml.getBoolean("protection-scroll.consume-on-success", false);
+
+        this.downgradeEnabled = yaml.getBoolean("downgrade.enabled", true);
+        this.downgradeLevels.clear();
+        this.downgradeLevels.addAll(yaml.getIntegerList("downgrade.levels"));
+        this.downgradeAmount = Math.max(1, yaml.getInt("downgrade.amount", 1));
+
+        this.upgradeMaterials.clear();
+        parseItemMap(yaml.getConfigurationSection("materials.upgrade-materials"), upgradeMaterials, 0.0, "upgrades.yml -> materials.upgrade-materials");
+        this.luckyStones.clear();
+        parseItemMap(yaml.getConfigurationSection("materials.lucky-stones"), luckyStones, luckyStoneDefaultBonus, "upgrades.yml -> materials.lucky-stones");
+        this.protectionScrolls.clear();
+        parseItemMap(yaml.getConfigurationSection("materials.protection-scrolls"), protectionScrolls, 0.0, "upgrades.yml -> materials.protection-scrolls");
+    }
+
+    private void loadSocketConfig(YamlConfiguration yaml) {
+        this.socketMaxSockets = Math.max(1, yaml.getInt("socket.max-sockets", 5));
+        this.socketDefaultColor = yaml.getString("socket.default-color", "Uncolored");
+
+        this.socketAllowedTypes.clear();
+        for (String t : yaml.getStringList("socket.allowed-types")) {
+            if (t != null && !t.isBlank()) {
+                socketAllowedTypes.add(t.trim().toUpperCase(Locale.ROOT));
+            }
+        }
+        this.socketBlockedTypes.clear();
+        for (String t : yaml.getStringList("socket.blocked-types")) {
+            if (t != null && !t.isBlank()) {
+                socketBlockedTypes.add(t.trim().toUpperCase(Locale.ROOT));
+            }
+        }
+
+        this.socketDefaultChance = clampChance(yaml.getDouble("socket.default-success-chance", 5.0));
+        this.socketChances.clear();
+        ConfigurationSection chanceSec = yaml.getConfigurationSection("socket.success-chance");
+        if (chanceSec != null) {
+            for (String key : chanceSec.getKeys(false)) {
+                try {
+                    int count = Integer.parseInt(key);
+                    socketChances.put(count, clampChance(chanceSec.getDouble(key, socketDefaultChance)));
+                } catch (NumberFormatException e) {
+                    plugin.getLogger().warning("Invalid socket count key '" + key + "' in socket.yml -> socket.success-chance");
+                }
+            }
+        }
+
+        this.socketMaterialEnabled = yaml.getBoolean("socket.material.enabled", false);
+        this.socketMaterialConsumeOnFail = yaml.getBoolean("socket.material.consume-on-fail", true);
+        this.socketMaterials.clear();
+        parseItemMap(yaml.getConfigurationSection("socket.material.items"), socketMaterials, 0.0, "socket.yml -> socket.material.items");
+
+        this.socketEconomyEnabled = yaml.getBoolean("socket.economy.enabled", true);
+        this.socketDefaultCost = Math.max(0.0, yaml.getDouble("socket.economy.default-cost", 50000.0));
+        this.socketCosts.clear();
+        ConfigurationSection costsSec = yaml.getConfigurationSection("socket.economy.costs");
+        if (costsSec != null) {
+            for (String key : costsSec.getKeys(false)) {
+                try {
+                    int count = Integer.parseInt(key);
+                    socketCosts.put(count, Math.max(0.0, costsSec.getDouble(key, socketDefaultCost)));
+                } catch (NumberFormatException e) {
+                    plugin.getLogger().warning("Invalid socket count key '" + key + "' in socket.yml -> socket.economy.costs");
+                }
+            }
+        }
+    }
+
+    private void loadGemstoneConfig(YamlConfiguration yaml) {
+        this.gemstoneAutoSelectSocket = yaml.getBoolean("gemstone.auto-select-socket", true);
+        this.gemstoneEconomyEnabled = yaml.getBoolean("gemstone.economy.enabled", true);
+        this.gemstoneCost = Math.max(0.0, yaml.getDouble("gemstone.economy.cost", 10000.0));
+    }
+
+    private void parseItemMap(ConfigurationSection section, Map<String, MMOItemRef> target, double defaultBonus, String path) {
+        if (section == null) {
+            return;
+        }
+        for (String key : section.getKeys(false)) {
+            ConfigurationSection itemSec = section.getConfigurationSection(key);
+            if (itemSec == null) {
+                continue;
+            }
+            String type = itemSec.getString("type", "");
+            String id = itemSec.getString("id", "");
+            if (type.isBlank() || id.isBlank()) {
+                plugin.getLogger().warning("Skipping invalid MMOItems entry '" + key + "' in " + path + " (missing type or id).");
+                continue;
+            }
+            int amount = Math.max(1, itemSec.getInt("amount", 1));
+            double bonus = Math.max(0.0, itemSec.getDouble("bonus-chance", defaultBonus));
+            MMOItemRef ref = new MMOItemRef(key, type, id, amount, bonus);
+            target.put(ref.canonicalKey(), ref);
+        }
+    }
+
+    private void validateConfiguredMMOItems(MMOItemsHook mmoItemsHook) {
+        List<MMOItemRef> allRefs = new ArrayList<>();
+        allRefs.addAll(upgradeMaterials.values());
+        allRefs.addAll(luckyStones.values());
+        allRefs.addAll(protectionScrolls.values());
+        if (socketMaterialEnabled) {
+            allRefs.addAll(socketMaterials.values());
+        }
+        for (MMOItemRef ref : allRefs) {
+            if (!mmoItemsHook.itemExists(ref)) {
+                plugin.getLogger().warning("[Config Validation] MMOItems item not found: " + ref.canonicalKey()
+                        + " (config key: '" + ref.key() + "'). Create it in MMOItems (/mi browse) or update config.");
+            }
+        }
+    }
+
+    private static double clampChance(double value) {
+        return Math.max(0.0, Math.min(100.0, value));
+    }
+
+    // --- Getters ---
+
+    public boolean isDebug() {
+        return debug;
+    }
+
+    public long getConfirmCooldownMs() {
+        return confirmCooldownMs;
+    }
+
+    public boolean isEconomyEnabled() {
+        return economyEnabled;
+    }
+
+    public String getEconomyFormat() {
+        return economyFormat;
+    }
+
+    public String getEconomySuffix() {
+        return economySuffix;
+    }
+
+    public boolean isAnimationMasterEnabled() {
+        return animationMasterEnabled;
+    }
+
+    public AnimationFeatureConfig getUpgradeAnimConfig() {
+        return upgradeAnimConfig;
+    }
+
+    public AnimationFeatureConfig getSocketAnimConfig() {
+        return socketAnimConfig;
+    }
+
+    public AnimationFeatureConfig getGemstoneAnimConfig() {
+        return gemstoneAnimConfig;
+    }
+
+    public int getUpgradeMaxLevel() {
+        return upgradeMaxLevel;
+    }
+
+    public int getUpgradeMinLevel() {
+        return upgradeMinLevel;
+    }
+
+    public boolean isUpgradeEconomyEnabled() {
+        return upgradeEconomyEnabled;
+    }
+
+    public double getUpgradeCost(int currentLevel) {
+        return upgradeCosts.getOrDefault(currentLevel, upgradeDefaultCost);
+    }
+
+    public double getUpgradeBaseChance(int currentLevel) {
+        UpgradeLevelSpec spec = upgradeLevels.get(currentLevel);
+        return spec != null ? spec.successChance() : upgradeDefaultChance;
+    }
+
+    public int getUpgradeMaterialAmount(int currentLevel, MMOItemRef matchedMaterial) {
+        UpgradeLevelSpec spec = upgradeLevels.get(currentLevel);
+        if (spec != null && spec.materialAmountOverride() > 0) {
+            return spec.materialAmountOverride();
+        }
+        return matchedMaterial != null ? matchedMaterial.amount() : 1;
+    }
+
+    public MMOItemRef matchUpgradeMaterial(String typeId, String itemId) {
+        if (typeId == null || itemId == null) {
+            return null;
+        }
+        return upgradeMaterials.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+    }
+
+    public MMOItemRef matchLuckyStone(String typeId, String itemId) {
+        if (!luckyStoneEnabled || typeId == null || itemId == null) {
+            return null;
+        }
+        return luckyStones.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+    }
+
+    public MMOItemRef matchProtectionScroll(String typeId, String itemId) {
+        if (!protectionEnabled || typeId == null || itemId == null) {
+            return null;
+        }
+        return protectionScrolls.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+    }
+
+    public boolean isLuckyStoneEnabled() {
+        return luckyStoneEnabled;
+    }
+
+    public double getLuckyStoneMaxChance() {
+        return luckyStoneMaxChance;
+    }
+
+    public boolean isLuckyStoneConsumeOnFail() {
+        return luckyStoneConsumeOnFail;
+    }
+
+    public boolean isProtectionEnabled() {
+        return protectionEnabled;
+    }
+
+    public boolean isProtectionPreventDowngrade() {
+        return protectionPreventDowngrade;
+    }
+
+    public boolean isProtectionConsumeOnFail() {
+        return protectionConsumeOnFail;
+    }
+
+    public boolean isProtectionConsumeOnSuccess() {
+        return protectionConsumeOnSuccess;
+    }
+
+    public boolean isDowngradeEnabled() {
+        return downgradeEnabled;
+    }
+
+    public boolean isDowngradeLevel(int currentLevel) {
+        return downgradeEnabled && downgradeLevels.contains(currentLevel);
+    }
+
+    public Set<Integer> getDowngradeLevels() {
+        return Collections.unmodifiableSet(downgradeLevels);
+    }
+
+    public int getDowngradeAmount() {
+        return downgradeAmount;
+    }
+
+    public int getSocketMaxSockets() {
+        return socketMaxSockets;
+    }
+
+    public String getSocketDefaultColor() {
+        return socketDefaultColor;
+    }
+
+    public boolean isSocketTypeAllowed(String typeId) {
+        if (typeId == null || typeId.isBlank()) {
+            return false;
+        }
+        String upper = typeId.trim().toUpperCase(Locale.ROOT);
+        if (!socketAllowedTypes.isEmpty()) {
+            return socketAllowedTypes.contains(upper);
+        }
+        return !socketBlockedTypes.contains(upper);
+    }
+
+    public double getSocketSuccessChance(int currentSocketCount) {
+        return socketChances.getOrDefault(currentSocketCount, socketDefaultChance);
+    }
+
+    public boolean isSocketMaterialEnabled() {
+        return socketMaterialEnabled;
+    }
+
+    public boolean isSocketMaterialConsumeOnFail() {
+        return socketMaterialConsumeOnFail;
+    }
+
+    public MMOItemRef matchSocketMaterial(String typeId, String itemId) {
+        if (!socketMaterialEnabled || typeId == null || itemId == null) {
+            return null;
+        }
+        return socketMaterials.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+    }
+
+    public boolean isSocketEconomyEnabled() {
+        return socketEconomyEnabled;
+    }
+
+    public double getSocketCost(int currentSocketCount) {
+        return socketCosts.getOrDefault(currentSocketCount, socketDefaultCost);
+    }
+
+    public boolean isGemstoneAutoSelectSocket() {
+        return gemstoneAutoSelectSocket;
+    }
+
+    public boolean isGemstoneEconomyEnabled() {
+        return gemstoneEconomyEnabled;
+    }
+
+    public double getGemstoneCost() {
+        return gemstoneCost;
+    }
+
+    public MenuConfig getUpgradeMenuConfig() {
+        return upgradeMenuConfig;
+    }
+
+    public MenuConfig getSocketMenuConfig() {
+        return socketMenuConfig;
+    }
+
+    public MenuConfig getGemstoneMenuConfig() {
+        return gemstoneMenuConfig;
+    }
+}

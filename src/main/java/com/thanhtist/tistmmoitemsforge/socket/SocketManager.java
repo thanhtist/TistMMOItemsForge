@@ -1,0 +1,137 @@
+package com.thanhtist.tistmmoitemsforge.socket;
+
+import com.thanhtist.tistmmoitemsforge.config.ConfigManager;
+import com.thanhtist.tistmmoitemsforge.economy.EconomyManager;
+import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
+import com.thanhtist.tistmmoitemsforge.model.MMOItemRef;
+import com.thanhtist.tistmmoitemsforge.util.ItemStackUtil;
+import com.thanhtist.tistmmoitemsforge.util.TextUtil;
+import net.Indyuce.mmoitems.api.item.mmoitem.LiveMMOItem;
+import net.Indyuce.mmoitems.stat.data.GemSocketsData;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Validates equipment & optional materials for Gem Socketing and produces GUI preview metadata.
+ */
+public final class SocketManager {
+
+    public record SocketPreview(
+            boolean valid,
+            String errorMessageKey,
+            Map<String, String> placeholders,
+            ItemStack previewItem,
+            int currentSockets,
+            int maxSockets,
+            String socketColor,
+            double chance,
+            double cost,
+            int requiredMaterialAmount
+    ) {
+    }
+
+    private final ConfigManager config;
+    private final MMOItemsHook mmoItems;
+    private final EconomyManager economy;
+
+    public SocketManager(ConfigManager config, MMOItemsHook mmoItems, EconomyManager economy) {
+        this.config = config;
+        this.mmoItems = mmoItems;
+        this.economy = economy;
+    }
+
+    public SocketPreview evaluate(Player player, ItemStack targetItem, ItemStack materialItem, boolean buildPreviewItem) {
+        int maxSockets = config.getSocketMaxSockets();
+        String color = config.getSocketDefaultColor();
+        double defaultChance = config.getSocketSuccessChance(0);
+
+        Map<String, String> ph = new HashMap<>();
+        ph.put("%item_name%", TextUtil.getItemDisplayNameLegacy(targetItem));
+        ph.put("%socket_count%", "0");
+        ph.put("%next_socket%", "1");
+        ph.put("%max_sockets%", String.valueOf(maxSockets));
+        ph.put("%socket_color%", color);
+        ph.put("%chance%", TextUtil.formatChance(defaultChance));
+        ph.put("%cost%", economy.format(0.0));
+        ph.put("%balance%", economy.formatBalance(player));
+        ph.put("%req_amount%", "0");
+        ph.put("%cur_amount%", "0");
+        ph.put("%material_required%", config.isSocketMaterialEnabled() ? "&eCó" : "&aKhông yêu cầu");
+        ph.put("%status%", "&7Đặt trang bị cần đục lỗ ngọc");
+
+        if (ItemStackUtil.isEmpty(targetItem)) {
+            return new SocketPreview(false, "socket.missing-item", ph, null, 0, maxSockets, color, defaultChance, 0.0, 0);
+        }
+        if (targetItem.getAmount() != 1) {
+            ph.put("%status%", "&cChỉ đục lỗ cho từng trang bị (số lượng = 1)");
+            return new SocketPreview(false, "socket.stack-not-allowed", ph, null, 0, maxSockets, color, defaultChance, 0.0, 0);
+        }
+        if (!mmoItems.isMMOItem(targetItem)) {
+            ph.put("%status%", "&cKhông phải trang bị MMOItems");
+            return new SocketPreview(false, "socket.invalid-mmoitem", ph, null, 0, maxSockets, color, defaultChance, 0.0, 0);
+        }
+
+        String typeId = mmoItems.getTypeId(targetItem);
+        if (!config.isSocketTypeAllowed(typeId)) {
+            ph.put("%status%", "&cLoại trang bị này không hỗ trợ đục lỗ");
+            return new SocketPreview(false, "socket.type-not-allowed", ph, null, 0, maxSockets, color, defaultChance, 0.0, 0);
+        }
+
+        LiveMMOItem live = mmoItems.toLiveMMOItem(targetItem);
+        GemSocketsData socketData = mmoItems.getGemSocketsData(live);
+        int currentSockets = mmoItems.getTotalSockets(socketData);
+        double chance = config.getSocketSuccessChance(currentSockets);
+        double cost = economy.getEffectiveCost(config.isSocketEconomyEnabled(), config.getSocketCost(currentSockets));
+
+        ph.put("%socket_count%", String.valueOf(currentSockets));
+        ph.put("%next_socket%", String.valueOf(Math.min(maxSockets, currentSockets + 1)));
+        ph.put("%chance%", TextUtil.formatChance(chance));
+        ph.put("%cost%", economy.format(cost));
+
+        if (currentSockets >= maxSockets) {
+            ph.put("%next_socket%", "MAX");
+            ph.put("%chance%", "0");
+            ph.put("%status%", "&6Đã đạt giới hạn lỗ ngọc tối đa!");
+            return new SocketPreview(false, "socket.max-sockets-reached", ph, null, currentSockets, maxSockets, color, 0.0, cost, 0);
+        }
+
+        ItemStack previewStack = buildPreviewItem ? mmoItems.addEmptySocket(targetItem, color) : null;
+
+        int reqMatAmt = 0;
+        if (config.isSocketMaterialEnabled()) {
+            if (ItemStackUtil.isEmpty(materialItem)) {
+                ph.put("%status%", "&eHãy đặt nguyên liệu đục lỗ");
+                return new SocketPreview(false, "socket.missing-material", ph, previewStack, currentSockets, maxSockets, color, chance, cost, 1);
+            }
+            MMOItemRef matRef = mmoItems.isMMOItem(materialItem)
+                    ? config.matchSocketMaterial(mmoItems.getTypeId(materialItem), mmoItems.getItemId(materialItem))
+                    : null;
+            if (matRef == null) {
+                ph.put("%status%", "&cNguyên liệu đục lỗ không hợp lệ");
+                return new SocketPreview(false, "socket.invalid-material", ph, previewStack, currentSockets, maxSockets, color, chance, cost, 1);
+            }
+            reqMatAmt = matRef.amount();
+            ph.put("%req_amount%", String.valueOf(reqMatAmt));
+            ph.put("%cur_amount%", String.valueOf(materialItem.getAmount()));
+            if (materialItem.getAmount() < reqMatAmt) {
+                ph.put("%status%", "&cKhông đủ nguyên liệu (" + materialItem.getAmount() + "/" + reqMatAmt + ")");
+                return new SocketPreview(false, "socket.not-enough-material", ph, previewStack, currentSockets, maxSockets, color, chance, cost, reqMatAmt);
+            }
+        }
+
+        if (!economy.isAvailableForFeature(config.isSocketEconomyEnabled(), cost)) {
+            ph.put("%status%", "&cHệ thống tiền tệ chưa sẵn sàng");
+            return new SocketPreview(false, "general.economy-unavailable", ph, previewStack, currentSockets, maxSockets, color, chance, cost, reqMatAmt);
+        }
+        if (!economy.hasEnough(player, config.isSocketEconomyEnabled(), cost)) {
+            ph.put("%status%", "&cKhông đủ tiền (" + economy.format(cost) + ")");
+            return new SocketPreview(false, "general.not-enough-money", ph, previewStack, currentSockets, maxSockets, color, chance, cost, reqMatAmt);
+        }
+
+        ph.put("%status%", "&aSẵn sàng đục lỗ ngọc!");
+        return new SocketPreview(true, null, ph, previewStack, currentSockets, maxSockets, color, chance, cost, reqMatAmt);
+    }
+}

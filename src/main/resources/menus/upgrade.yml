@@ -1,0 +1,167 @@
+# ==============================================================
+# TistMMOItemsForge - Upgrade Menu Configuration (menus/upgrade.yml)
+# DeluxeMenus-style customizable GUI layout. No hardcoded slots in Java!
+# ==============================================================
+# Supported Placeholders:
+#   %item_name%, %current_level%, %next_level%, %max_level%,
+#   %base_chance%, %lucky_bonus%, %total_chance%,
+#   %cost%, %balance%, %downgrade_risk%, %downgrade_amount%,
+#   %protection_status%, %material_status%, %req_amount%, %cur_amount%, %status%
+#   + Any PlaceholderAPI placeholder if installed!
+
+menu:
+  title: "&#FFAA00&l⚒ &8Nâng Cấp Trang Bị"
+  size: 54
+
+  # Functional slots (all customizable; set to -1 to disable optional slots)
+  slots:
+    item: 20
+    material: 22
+    lucky_stone: 24
+    protection_scroll: 31
+    preview: 13
+    info: 4
+    cancel: 38
+    confirm: 40
+    close: 42
+    # Concentric animation slots (do not overlap input slots)
+    animation_inner: [12, 14, 21, 23, 30, 32]
+    animation_ring: [10, 11, 12, 14, 15, 16, 25, 34, 33, 32, 30, 29, 28, 19]
+    animation_outer: [0, 1, 2, 3, 5, 6, 7, 8, 9, 17, 18, 26, 27, 35, 36, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+
+  filler:
+    enabled: true
+    material: BLACK_STAINED_GLASS_PANE
+    custom-model-data: 0
+    amount: 1
+    name: " "
+    lore: []
+
+  buttons:
+    info:
+      enabled: true
+      material: BOOK
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&#FFCC44&lThông Tin Nâng Cấp"
+      lore:
+        - "&8&m------------------------------"
+        - "&7Trang bị: &f%item_name%"
+        - "&7Cấp độ: &e+%current_level% &8➜ &a+%next_level% &7(Tối đa: +%max_level%)"
+        - "&7Tỷ lệ cơ bản: &f%base_chance%%"
+        - "&7Đá may mắn: &b+%lucky_bonus%%"
+        - "&7Tổng tỷ lệ: &a&l%total_chance%%"
+        - "&7Nguy cơ rớt cấp: %downgrade_risk%"
+        - "&7Bùa bảo hộ: %protection_status%"
+        - "&7Nguyên liệu: &f%cur_amount%&7/&e%req_amount%"
+        - "&7Chi phí: &6%cost%"
+        - "&7Số dư: &e%balance%"
+        - "&8&m------------------------------"
+        - "&7Trạng thái: %status%"
+
+    preview-empty:
+      enabled: true
+      material: ANVIL
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e&lXem Trước Trang Bị"
+      lore:
+        - "&7Đặt trang bị MMOItems vào ô bên trái"
+        - "&7để xem trước thông số cấp tiếp theo."
+
+    confirm-ready:
+      enabled: true
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&a&l✔ XÁC NHẬN NÂNG CẤP"
+      lore:
+        - "&7Nhấn để tiến hành nâng cấp trang bị."
+        - ""
+        - "&7Cấp tiếp theo: &a+%next_level%"
+        - "&7Tổng tỷ lệ: &a&l%total_chance%%"
+        - "&7Nguy cơ rớt cấp: %downgrade_risk%"
+        - "&7Bùa bảo hộ: %protection_status%"
+        - "&7Chi phí: &6%cost%"
+
+    confirm-disabled:
+      enabled: true
+      material: RED_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&l✖ CHƯA THỂ NÂNG CẤP"
+      lore:
+        - "&7Trạng thái: %status%"
+        - ""
+        - "&7Chi phí dự kiến: &6%cost%"
+        - "&7Số dư hiện có: &e%balance%"
+
+    cancel:
+      enabled: true
+      material: ORANGE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&6&l↺ HOÀN TRẢ VẬT PHẨM"
+      lore:
+        - "&7Lấy lại toàn bộ vật phẩm đang đặt"
+        - "&7về túi đồ của bạn."
+
+    close:
+      enabled: true
+      material: BARRIER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&lĐÓNG GIAO DIỆN"
+      lore:
+        - "&7Đóng menu và trả lại toàn bộ vật phẩm."
+
+  # Optional decorative guide markers (disabled or customized freely)
+  decorations:
+    border_accent:
+      enabled: true
+      slots: [0, 1, 2, 3, 5, 6, 7, 8, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+      material: GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: " "
+      lore: []
+    label_item:
+      enabled: true
+      slots: [11]
+      material: IRON_SWORD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e⬇ Ô Trang Bị"
+      lore:
+        - "&7Đặt trang bị MMOItems vào ô ngay bên dưới."
+    label_material:
+      enabled: true
+      slots: [30]
+      material: AMETHYST_SHARD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&d➜ Ô Nguyên Liệu & Bùa"
+      lore:
+        - "&7• Giữa: Nguyên liệu nâng cấp (bắt buộc)"
+        - "&7• Phải: Đá may mắn (tùy chọn)"
+        - "&7• Dưới giữa: Bùa bảo hộ (tùy chọn)"
+    label_lucky:
+      enabled: true
+      slots: [15]
+      material: NETHER_STAR
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&b⬇ Ô Đá May Mắn &7(Tùy chọn)"
+      lore:
+        - "&7Đặt đá may mắn vào ô ngay bên dưới"
+        - "&7để tăng tỷ lệ thành công."

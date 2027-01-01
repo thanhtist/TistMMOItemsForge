@@ -1,0 +1,13 @@
+# ==============================================================
+# TistMMOItemsForge - Gem Insertion Configuration (gemstone.yml)
+# ==============================================================
+# Inserts MMOItems GEM_STONE natively with 100% success, no downgrade, and no extra materials.
+
+gemstone:
+  # Auto-select the first compatible empty socket when item and gem are placed
+  auto-select-socket: true
+
+  # Independent economy toggle & flat cost for gem insertion
+  economy:
+    enabled: true
+    cost: 10000

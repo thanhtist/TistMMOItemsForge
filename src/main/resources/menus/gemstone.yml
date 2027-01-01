@@ -1,0 +1,186 @@
+# ==============================================================
+# TistMMOItemsForge - Gem Insertion Menu Configuration (menus/gemstone.yml)
+# ==============================================================
+# Supported Placeholders:
+#   %item_name%, %gem_name%, %gem_color%, %socket_count%, %empty_sockets%,
+#   %filled_sockets%, %selected_socket%, %selected_socket_color%,
+#   %cost%, %balance%, %status%
+# Socket Slot Placeholders:
+#   %slot_index%, %socket_color%, %gem_name%, %gem_id%
+
+menu:
+  title: "&#DD66FF&l❖ &8Khảm Ngọc Trang Bị"
+  size: 54
+
+  slots:
+    item: 19
+    gemstone: 25
+    # Interactive socket display & selection slots (top row)
+    sockets: [11, 12, 13, 14, 15]
+    info: 4
+    cancel: 38
+    confirm: 40
+    close: 42
+    # Ordered energy conduit slots from Gem Stone toward the equipment & sockets
+    animation_path: [24, 23, 22, 21, 20]
+
+  filler:
+    enabled: true
+    material: BLACK_STAINED_GLASS_PANE
+    custom-model-data: 0
+    amount: 1
+    name: " "
+    lore: []
+
+  buttons:
+    info:
+      enabled: true
+      material: BOOK
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&#DD66FF&lThông Tin Khảm Ngọc"
+      lore:
+        - "&8&m------------------------------"
+        - "&7Trang bị: &f%item_name%"
+        - "&7Gem Stone: &f%gem_name% &7(&d%gem_color%&7)"
+        - "&7Tổng lỗ ngọc: &e%socket_count% &7(Trống: &a%empty_sockets%&7, Đã khảm: &b%filled_sockets%&7)"
+        - "&7Lỗ đang chọn: &b%selected_socket%"
+        - "&7Tỷ lệ thành công: &a&l100%"
+        - "&7Chi phí: &6%cost%"
+        - "&7Số dư: &e%balance%"
+        - "&8&m------------------------------"
+        - "&7Nhấn vào một lỗ ngọc trống ở hàng trên để chọn."
+        - "&7Trạng thái: %status%"
+
+    socket-empty:
+      enabled: true
+      material: LIGHT_GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&a◇ Lỗ Ngọc Trống #%slot_index%"
+      lore:
+        - "&7Màu lỗ ngọc: &b%socket_color%"
+        - "&eNhấn để chọn lỗ ngọc này!"
+
+    socket-empty-selected:
+      enabled: true
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&a&l◆ ĐANG CHỌN: Lỗ Ngọc #%slot_index%"
+      lore:
+        - "&7Màu lỗ ngọc: &b%socket_color%"
+        - "&aSẵn sàng khảm Gem Stone vào vị trí này!"
+
+    socket-filled:
+      enabled: true
+      material: EMERALD
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&d✦ Lỗ Ngọc #%slot_index% &7(Đã Khảm)"
+      lore:
+        - "&7Ngọc đã khảm: &f%gem_name%"
+        - "&7Màu lỗ: &b%socket_color%"
+        - "&8Lỗ này đã có ngọc."
+
+    socket-locked:
+      enabled: true
+      material: IRON_BARS
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&8✖ Chưa Mở Lỗ #%slot_index%"
+      lore:
+        - "&7Trang bị chưa có lỗ ngọc này."
+        - "&7Dùng &e/tistforge socket &7để đục thêm lỗ."
+
+    confirm-ready:
+      enabled: true
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&a&l✔ XÁC NHẬN KHẢM NGỌC"
+      lore:
+        - "&7Khảm &f%gem_name% &7vào &b%selected_socket%&7."
+        - ""
+        - "&7Tỷ lệ thành công: &a&l100%"
+        - "&7Chi phí: &6%cost%"
+
+    confirm-disabled:
+      enabled: true
+      material: RED_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&l✖ CHƯA THỂ KHẢM NGỌC"
+      lore:
+        - "&7Trạng thái: %status%"
+        - ""
+        - "&7Chi phí: &6%cost%"
+        - "&7Số dư: &e%balance%"
+
+    cancel:
+      enabled: true
+      material: ORANGE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&6&l↺ HOÀN TRẢ VẬT PHẨM"
+      lore:
+        - "&7Lấy lại trang bị và Gem Stone về túi đồ."
+
+    close:
+      enabled: true
+      material: BARRIER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&lĐÓNG GIAO DIỆN"
+      lore:
+        - "&7Đóng menu và trả lại toàn bộ vật phẩm."
+
+  decorations:
+    border_accent:
+      enabled: true
+      slots: [0, 1, 2, 3, 5, 6, 7, 8, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+      material: GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: " "
+      lore: []
+    label_item:
+      enabled: true
+      slots: [28]
+      material: DIAMOND_CHESTPLATE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e⬆ Ô Trang Bị"
+      lore:
+        - "&7Đặt trang bị có lỗ ngọc vào ô phía trên."
+    label_gem:
+      enabled: true
+      slots: [34]
+      material: AMETHYST_CLUSTER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&d⬆ Ô Gem Stone"
+      lore:
+        - "&7Đặt Gem Stone MMOItems vào ô phía trên."
+    conduit:
+      enabled: true
+      slots: [20, 21, 22, 23, 24]
+      material: PURPLE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&5⚡ Mạch Dẫn Năng Lượng Ngọc"
+      lore:
+        - "&7Truyền sức mạnh từ Gem Stone sang trang bị."

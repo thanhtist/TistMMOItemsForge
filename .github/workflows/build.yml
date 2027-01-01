@@ -1,0 +1,94 @@
+name: Build & Release TistMMOItemsForge
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - name: Verify Java & Maven environment
+        run: |
+          java -version
+          mvn -version
+
+      - name: Resolve dependencies, compile, test, and package
+        run: mvn -B -U clean test package --file pom.xml
+
+      - name: Validate built JAR artifact
+        run: |
+          JAR=$(ls target/TistMMOItemsForge-*.jar | grep -v 'original-' | head -n 1)
+          if [ -z "$JAR" ] || [ ! -s "$JAR" ]; then
+            echo "ERROR: Valid TistMMOItemsForge JAR was not produced!"
+            exit 1
+          fi
+          echo "Built JAR: $JAR ($(stat -c%s "$JAR") bytes)"
+          jar tf "$JAR" | grep -q "plugin.yml"
+          jar tf "$JAR" | grep -q "com/thanhtist/tistmmoitemsforge/TistMMOItemsForge.class"
+          jar tf "$JAR" | grep -q "menus/upgrade.yml"
+          jar tf "$JAR" | grep -q "menus/socket.yml"
+          jar tf "$JAR" | grep -q "menus/gemstone.yml"
+          echo "JAR validation passed."
+
+      - name: Upload JAR to GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TistMMOItemsForge
+          path: target/TistMMOItemsForge-*.jar
+          if-no-files-found: error
+
+      - name: Create GitHub Release (Immutable Version Tags)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls target/TistMMOItemsForge-*.jar | grep -v 'original-' | head -n 1)
+          VERSION=$(basename "$JAR" .jar | sed 's/^TistMMOItemsForge-//')
+          TAG="v${VERSION}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — preserving existing release without overwriting."
+          else
+            COMMIT_MSG=$(git log -1 --pretty=%B)
+            gh release create "$TAG" "$JAR" \
+              --title "TistMMOItemsForge $TAG" \
+              --notes "$(cat <<EOF
+          ## TistMMOItemsForge $TAG
+
+          **Target Environment:** Leaf / Paper 26.3+ (Java 25), MMOItems 6.10.1+, MythicLib 1.7.1+, Vault, PlaceholderAPI (optional).
+
+          ### Core Features
+          - **Equipment Upgrade GUI** (\`/tistforge upgrade\`): Native MMOItems \`UpgradeTemplate\` & \`StatHistory\` integration, configurable per-level success chances, multiple Lucky Stones, Protection Scrolls, selective downgrade levels, live item preview, and Vault economy support.
+          - **Gem Socketing GUI** (\`/tistforge socket\`): Native MMOItems \`GemSocketsData\` empty socket punching with per-socket-count success rates, optional materials, and per-socket economy costs.
+          - **Gem Insertion GUI** (\`/tistforge gemstone\`): Interactive socket viewer & selector using native MMOItems \`GemStone#applyOntoItem\` with 100% success, strict \`GEM_STONE\` validation, and full persistence.
+          - **DeluxeMenus-Style GUI Configuration**: Fully customizable \`menus/upgrade.yml\`, \`menus/socket.yml\`, and \`menus/gemstone.yml\` with PlaceholderAPI, Hex/MiniMessage/Legacy color support, CustomModelData, and MMOItems display items.
+          - **Animated Forging & Anti-Exploit Security**: Multi-phase GUI + particle + sound animations, pre-determined RNG, atomic transaction locking, safe refund on failure, and full anti-dupe protection.
+
+          ### Build Commit
+          \`\`\`
+          ${COMMIT_MSG}
+          \`\`\`
+          EOF
+          )"
+          fi

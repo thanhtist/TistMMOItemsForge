@@ -1,0 +1,163 @@
+# ==============================================================
+# TistMMOItemsForge - General Configuration (config.yml)
+# ==============================================================
+# Target: Leaf / Paper 26.3+ (Java 25), MMOItems 6.10.1+, MythicLib 1.7.1+
+
+general:
+  # Enable verbose debug logging in console
+  debug: false
+  # Minimum delay (in milliseconds) between clicking Confirm to prevent spam/double-click exploits
+  confirm-cooldown-ms: 800
+  # Warn in console on startup/reload if any configured MMOItems Type:ID does not exist
+  validate-mmoitems-on-load: true
+
+# ==============================================================
+# Economy Integration (Vault)
+# ==============================================================
+economy:
+  # Master toggle for Vault economy across the plugin.
+  # IMPORTANT: If enabled is true, Vault and a Vault-compatible Economy provider MUST be installed.
+  # If missing, transactions requiring money will be safely blocked (never bypassed for free).
+  enabled: true
+  provider: VAULT
+  # Number format with thousands separator
+  format: "#,###"
+  # Currency suffix displayed in GUI and messages (leave empty to use Vault's currency name)
+  currency-suffix: " Xu"
+
+# ==============================================================
+# Animation Configuration
+# ==============================================================
+animation:
+  # Master toggle for GUI, particle, and sound animations
+  enabled: true
+
+  upgrade:
+    enabled: true
+    # Total duration of Phase 1 (charging/orbital animation) in ticks (20 ticks = 1 second)
+    duration-ticks: 40
+    # Interval between animation frames in ticks
+    step-interval-ticks: 2
+    # How long to show Phase 2/3 result burst before returning to interactive state (ticks)
+    result-display-ticks: 24
+    # Phase 1 orbital icons (shrinks in amount/intensity as forging progresses)
+    charging-material: ORANGE_STAINED_GLASS_PANE
+    charging-custom-model-data: 0
+    charging-accent-material: YELLOW_STAINED_GLASS_PANE
+    charging-accent-custom-model-data: 0
+    # Phase 2 success burst icons (green expanding outward)
+    success-material: LIME_STAINED_GLASS_PANE
+    success-custom-model-data: 0
+    success-accent-material: EMERALD
+    success-accent-custom-model-data: 0
+    # Phase 3 failure burst icons (red shrinking/dissipating)
+    fail-material: RED_STAINED_GLASS_PANE
+    fail-custom-model-data: 0
+    fail-accent-material: GRAY_STAINED_GLASS_PANE
+    fail-accent-custom-model-data: 0
+
+  socket:
+    enabled: true
+    duration-ticks: 36
+    step-interval-ticks: 2
+    result-display-ticks: 22
+    charging-material: LIGHT_BLUE_STAINED_GLASS_PANE
+    charging-custom-model-data: 0
+    charging-accent-material: CYAN_STAINED_GLASS_PANE
+    charging-accent-custom-model-data: 0
+    success-material: LIME_STAINED_GLASS_PANE
+    success-custom-model-data: 0
+    success-accent-material: AMETHYST_SHARD
+    success-accent-custom-model-data: 0
+    fail-material: RED_STAINED_GLASS_PANE
+    fail-custom-model-data: 0
+    fail-accent-material: GRAY_STAINED_GLASS_PANE
+    fail-accent-custom-model-data: 0
+
+  gemstone:
+    enabled: true
+    duration-ticks: 24
+    step-interval-ticks: 2
+    result-display-ticks: 20
+    # Energy pulse traveling from Gem Stone slot to Socket slot
+    energy-material: MAGENTA_STAINED_GLASS_PANE
+    energy-custom-model-data: 0
+    energy-trail-material: PURPLE_STAINED_GLASS_PANE
+    energy-trail-custom-model-data: 0
+    success-material: LIME_STAINED_GLASS_PANE
+    success-custom-model-data: 0
+
+# ==============================================================
+# Sounds & Particles (Paper/Leaf 26.3 Registry-compatible)
+# ==============================================================
+sounds:
+  open-menu:
+    enabled: true
+    sound: "block.anvil.place"
+    volume: 0.7
+    pitch: 1.2
+  click-button:
+    enabled: true
+    sound: "ui.button.click"
+    volume: 0.7
+    pitch: 1.1
+  select-socket:
+    enabled: true
+    sound: "block.amethyst_block.chime"
+    volume: 0.8
+    pitch: 1.4
+  error:
+    enabled: true
+    sound: "entity.villager.no"
+    volume: 0.8
+    pitch: 1.0
+  animation-tick:
+    enabled: true
+    sound: "block.note_block.pling"
+    volume: 0.5
+    pitch: 0.8
+  upgrade-success:
+    enabled: true
+    sound: "ui.toast.challenge_complete"
+    volume: 0.9
+    pitch: 1.1
+  upgrade-fail:
+    enabled: true
+    sound: "entity.item.break"
+    volume: 0.9
+    pitch: 0.8
+  upgrade-protected:
+    enabled: true
+    sound: "item.shield.block"
+    volume: 0.9
+    pitch: 1.1
+  socket-success:
+    enabled: true
+    sound: "block.smithing_table.use"
+    volume: 0.9
+    pitch: 1.2
+  socket-fail:
+    enabled: true
+    sound: "block.glass.break"
+    volume: 0.9
+    pitch: 0.8
+  gem-tick:
+    enabled: true
+    sound: "block.amethyst_cluster.hit"
+    volume: 0.6
+    pitch: 1.0
+  gem-success:
+    enabled: true
+    sound: "entity.player.levelup"
+    volume: 0.9
+    pitch: 1.3
+
+particles:
+  enabled: true
+  charging: "ENCHANT"
+  upgrade-success: "HAPPY_VILLAGER"
+  upgrade-fail: "SMOKE"
+  socket-success: "END_ROD"
+  socket-fail: "CRIT"
+  gem-energy: "PORTAL"
+  gem-success: "TOTEM_OF_UNDYING"

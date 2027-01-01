@@ -1,0 +1,206 @@
+package com.thanhtist.tistmmoitemsforge;
+
+import com.thanhtist.tistmmoitemsforge.animation.AnimationManager;
+import com.thanhtist.tistmmoitemsforge.command.ForgeCommand;
+import com.thanhtist.tistmmoitemsforge.config.ConfigManager;
+import com.thanhtist.tistmmoitemsforge.config.MessageManager;
+import com.thanhtist.tistmmoitemsforge.economy.EconomyManager;
+import com.thanhtist.tistmmoitemsforge.gemstone.GemstoneManager;
+import com.thanhtist.tistmmoitemsforge.gemstone.GemstoneProcessor;
+import com.thanhtist.tistmmoitemsforge.gui.MenuManager;
+import com.thanhtist.tistmmoitemsforge.integration.MMOItemsHook;
+import com.thanhtist.tistmmoitemsforge.integration.PlaceholderHook;
+import com.thanhtist.tistmmoitemsforge.integration.VaultHook;
+import com.thanhtist.tistmmoitemsforge.listener.GuiListener;
+import com.thanhtist.tistmmoitemsforge.socket.SocketManager;
+import com.thanhtist.tistmmoitemsforge.socket.SocketProcessor;
+import com.thanhtist.tistmmoitemsforge.upgrade.UpgradeManager;
+import com.thanhtist.tistmmoitemsforge.upgrade.UpgradeProcessor;
+import com.thanhtist.tistmmoitemsforge.util.EffectUtil;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/**
+ * Main entry point for TistMMOItemsForge.
+ */
+public final class TistMMOItemsForge extends JavaPlugin {
+
+    private EffectUtil effectUtil;
+    private MMOItemsHook mmoItemsHook;
+    private VaultHook vaultHook;
+    private ConfigManager configManager;
+    private MessageManager messageManager;
+    private EconomyManager economyManager;
+    private AnimationManager animationManager;
+    private UpgradeManager upgradeManager;
+    private UpgradeProcessor upgradeProcessor;
+    private SocketManager socketManager;
+    private SocketProcessor socketProcessor;
+    private GemstoneManager gemstoneManager;
+    private GemstoneProcessor gemstoneProcessor;
+    private MenuManager menuManager;
+
+    private boolean initialized = false;
+
+    @Override
+    public void onEnable() {
+        getLogger().info("============================================================");
+        getLogger().info("Starting TistMMOItemsForge v" + getPluginMeta().getVersion());
+        getLogger().info("Runtime Java: " + System.getProperty("java.version") + " | Server: " + getServer().getVersion());
+        getLogger().info("Bukkit/Paper API: " + getServer().getBukkitVersion());
+
+        // 1. Verify required dependencies (MMOItems & MythicLib)
+        this.mmoItemsHook = new MMOItemsHook();
+        if (!mmoItemsHook.hook()) {
+            getLogger().severe("Missing required dependency! MMOItems (" + mmoItemsHook.getMMOItemsVersion()
+                    + ") and MythicLib (" + mmoItemsHook.getMythicLibVersion() + ") must both be installed and enabled.");
+            getLogger().severe("Disabling TistMMOItemsForge safely to prevent data corruption.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        getLogger().info("Hooked MMOItems v" + mmoItemsHook.getMMOItemsVersion()
+                + " & MythicLib v" + mmoItemsHook.getMythicLibVersion() + " successfully.");
+
+        // 2. Initialize optional PlaceholderAPI hook
+        PlaceholderHook.init();
+        if (PlaceholderHook.isAvailable()) {
+            getLogger().info("Hooked PlaceholderAPI v" + PlaceholderHook.getVersion() + " successfully.");
+        } else {
+            getLogger().info("PlaceholderAPI not detected (optional). Continuing without PAPI.");
+        }
+
+        // 3. Load configurations & effects
+        this.effectUtil = new EffectUtil();
+        this.configManager = new ConfigManager(this, effectUtil);
+        this.messageManager = new MessageManager(this);
+        this.configManager.reload(mmoItemsHook);
+        this.messageManager.reload();
+
+        // 4. Hook Vault Economy
+        this.vaultHook = new VaultHook();
+        boolean vaultReady = vaultHook.hook();
+        this.economyManager = new EconomyManager(this, configManager, vaultHook);
+        if (vaultReady) {
+            getLogger().info("Hooked Vault v" + vaultHook.getVaultVersion()
+                    + " (Economy provider: " + vaultHook.getProviderName() + ").");
+        } else if (configManager.isEconomyEnabled()) {
+            getLogger().warning("Economy is ENABLED in config.yml, but Vault or a Vault Economy provider was not found!");
+            getLogger().warning("Transactions requiring currency will be BLOCKED until an Economy provider is available.");
+        } else {
+            getLogger().info("Economy is disabled in config.yml.");
+        }
+
+        // 5. Initialize managers & processors
+        this.animationManager = new AnimationManager(this, configManager, effectUtil);
+        this.upgradeManager = new UpgradeManager(configManager, mmoItemsHook, economyManager);
+        this.upgradeProcessor = new UpgradeProcessor(this, configManager, mmoItemsHook, economyManager);
+        this.socketManager = new SocketManager(configManager, mmoItemsHook, economyManager);
+        this.socketProcessor = new SocketProcessor(this, configManager, mmoItemsHook, economyManager);
+        this.gemstoneManager = new GemstoneManager(configManager, mmoItemsHook, economyManager);
+        this.gemstoneProcessor = new GemstoneProcessor(this, configManager, mmoItemsHook, economyManager);
+        this.menuManager = new MenuManager(this);
+
+        // 6. Register command & listener
+        ForgeCommand forgeCommand = new ForgeCommand(this);
+        PluginCommand cmd = getCommand("tistforge");
+        if (cmd != null) {
+            cmd.setExecutor(forgeCommand);
+            cmd.setTabCompleter(forgeCommand);
+        } else {
+            getLogger().severe("Command 'tistforge' missing from plugin.yml!");
+        }
+        getServer().getPluginManager().registerEvents(new GuiListener(this), this);
+
+        this.initialized = true;
+        getLogger().info("TistMMOItemsForge v" + getPluginMeta().getVersion() + " enabled successfully!");
+        getLogger().info("============================================================");
+    }
+
+    @Override
+    public void onDisable() {
+        if (initialized && menuManager != null) {
+            menuManager.closeAllSafely();
+        }
+        if (animationManager != null) {
+            animationManager.abortAllAndFinalize();
+        }
+        getLogger().info("TistMMOItemsForge disabled safely. All active sessions finalized.");
+    }
+
+    public boolean reloadAll() {
+        try {
+            if (menuManager != null) {
+                menuManager.closeAllSafely();
+            }
+            configManager.reload(mmoItemsHook);
+            messageManager.reload();
+            PlaceholderHook.init();
+            if (!vaultHook.isReady()) {
+                vaultHook.hook();
+            }
+            if (configManager.isEconomyEnabled() && !vaultHook.isReady()) {
+                getLogger().warning("Economy is enabled after reload, but Vault/Economy provider is still unavailable!");
+            }
+            return true;
+        } catch (Exception ex) {
+            getLogger().severe("Failed to reload TistMMOItemsForge configuration: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    public EffectUtil getEffectUtil() {
+        return effectUtil;
+    }
+
+    public MMOItemsHook getMMOItemsHook() {
+        return mmoItemsHook;
+    }
+
+    public VaultHook getVaultHook() {
+        return vaultHook;
+    }
+
+    public ConfigManager getConfigManager() {
+        return configManager;
+    }
+
+    public MessageManager getMessageManager() {
+        return messageManager;
+    }
+
+    public EconomyManager getEconomyManager() {
+        return economyManager;
+    }
+
+    public AnimationManager getAnimationManager() {
+        return animationManager;
+    }
+
+    public UpgradeManager getUpgradeManager() {
+        return upgradeManager;
+    }
+
+    public UpgradeProcessor getUpgradeProcessor() {
+        return upgradeProcessor;
+    }
+
+    public SocketManager getSocketManager() {
+        return socketManager;
+    }
+
+    public SocketProcessor getSocketProcessor() {
+        return socketProcessor;
+    }
+
+    public GemstoneManager getGemstoneManager() {
+        return gemstoneManager;
+    }
+
+    public GemstoneProcessor getGemstoneProcessor() {
+        return gemstoneProcessor;
+    }
+
+    public MenuManager getMenuManager() {
+        return menuManager;
+    }
+}

@@ -1,0 +1,160 @@
+# ==============================================================
+# TistMMOItemsForge - Equipment Upgrade Configuration (upgrades.yml)
+# ==============================================================
+# All materials MUST exist in MMOItems and are strictly verified by Type + ID.
+# Display name and lore are NEVER trusted for validation.
+
+upgrade:
+  # Global maximum level cap (also respects MMOItems item's own max upgrade level if set > 0)
+  max-level: 15
+  # Minimum level floor (prevents downgrade below this level)
+  min-level: 0
+
+  # Independent economy toggle for Upgrade feature
+  economy:
+    enabled: true
+    # Cost per current upgrade level (0 = upgrading from +0 to +1)
+    default-cost: 10000
+    costs:
+      0: 10000
+      1: 20000
+      2: 35000
+      3: 50000
+      4: 75000
+      5: 100000
+      6: 150000
+      7: 200000
+      8: 300000
+      9: 450000
+      10: 600000
+      11: 800000
+      12: 1000000
+      13: 1500000
+      14: 2000000
+
+  # Success chance (%) per current upgrade level (0 = upgrading from +0 to +1)
+  default-success-chance: 50.0
+  levels:
+    0:
+      success-chance: 100.0
+      material-amount: 1
+    1:
+      success-chance: 90.0
+      material-amount: 1
+    2:
+      success-chance: 80.0
+      material-amount: 2
+    3:
+      success-chance: 70.0
+      material-amount: 2
+    4:
+      success-chance: 60.0
+      material-amount: 3
+    5:
+      success-chance: 50.0
+      material-amount: 3
+    6:
+      success-chance: 45.0
+      material-amount: 4
+    7:
+      success-chance: 40.0
+      material-amount: 4
+    8:
+      success-chance: 35.0
+      material-amount: 5
+    9:
+      success-chance: 30.0
+      material-amount: 5
+    10:
+      success-chance: 25.0
+      material-amount: 6
+    11:
+      success-chance: 20.0
+      material-amount: 7
+    12:
+      success-chance: 15.0
+      material-amount: 8
+    13:
+      success-chance: 10.0
+      material-amount: 9
+    14:
+      success-chance: 5.0
+      material-amount: 10
+
+# ==============================================================
+# Accepted MMOItems Materials
+# Supports multiple materials, lucky stones, and protection scrolls!
+# ==============================================================
+materials:
+  # Required upgrade materials (any entry here is accepted in the material slot)
+  upgrade-materials:
+    upgrade_stone:
+      type: MATERIAL
+      id: UPGRADE_STONE
+      # Base required amount (overridden if upgrade.levels.<level>.material-amount is specified)
+      amount: 1
+
+  # Optional lucky stones (each entry can grant a different bonus chance)
+  lucky-stones:
+    lucky_stone_basic:
+      type: MATERIAL
+      id: LUCKY_STONE
+      amount: 1
+      bonus-chance: 10.0
+    lucky_stone_greater:
+      type: MATERIAL
+      id: LUCKY_STONE_GREATER
+      amount: 1
+      bonus-chance: 20.0
+
+  # Optional protection scrolls (prevent downgrade on failure)
+  protection-scrolls:
+    protection_scroll:
+      type: MATERIAL
+      id: PROTECTION_SCROLL
+      amount: 1
+
+# ==============================================================
+# Lucky Stone Rules
+# ==============================================================
+lucky-stone:
+  enabled: true
+  # Default bonus if an entry omits bonus-chance
+  bonus-chance: 10.0
+  # Maximum total success chance cap (%)
+  max-chance: 100.0
+  # Consume lucky stone even when upgrade fails (it was used for the roll)
+  consume-on-fail: true
+
+# ==============================================================
+# Protection Scroll Rules
+# ==============================================================
+protection-scroll:
+  enabled: true
+  # Prevents downgrade when failing on a downgrade-eligible level
+  prevent-downgrade: true
+  # Consume protection scroll when upgrade fails
+  consume-on-fail: true
+  # Consume protection scroll even if upgrade succeeds (false = only consumed on failure)
+  consume-on-success: false
+
+# ==============================================================
+# Downgrade Mechanism
+# ==============================================================
+downgrade:
+  enabled: true
+  # ONLY current upgrade levels listed here risk downgrading upon failure.
+  # Levels not listed will keep their current level if upgrade fails.
+  levels:
+    - 1
+    - 3
+    - 5
+    - 7
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+  # How many levels to subtract on downgrade failure
+  amount: 1

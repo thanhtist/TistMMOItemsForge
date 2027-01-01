@@ -1,0 +1,47 @@
+name: TistMMOItemsForge
+version: '${project.version}'
+main: com.thanhtist.tistmmoitemsforge.TistMMOItemsForge
+api-version: '26.3'
+authors:
+  - ThanhTist
+description: Production-ready MMOItems Forge plugin for Equipment Upgrade, Gem Socketing, and Gem Insertion.
+softdepend:
+  - MMOItems
+  - MythicLib
+  - Vault
+  - Essentials
+  - PlaceholderAPI
+
+commands:
+  tistforge:
+    description: Open TistMMOItemsForge GUIs or reload configuration.
+    aliases:
+      - tforge
+      - mmoitemsforge
+    usage: /tistforge <upgrade|socket|gemstone|reload>
+
+permissions:
+  tistmmoitemsforge.use:
+    description: Base permission to use the /tistforge command.
+    default: true
+  tistmmoitemsforge.upgrade:
+    description: Allow opening and using the Equipment Upgrade GUI.
+    default: true
+  tistmmoitemsforge.socket:
+    description: Allow opening and using the Gem Socketing GUI.
+    default: true
+  tistmmoitemsforge.gemstone:
+    description: Allow opening and using the Gem Insertion GUI.
+    default: true
+  tistmmoitemsforge.reload:
+    description: Allow reloading TistMMOItemsForge configuration files.
+    default: op
+  tistmmoitemsforge.admin:
+    description: Full administrative access to TistMMOItemsForge.
+    default: op
+    children:
+      tistmmoitemsforge.use: true
+      tistmmoitemsforge.upgrade: true
+      tistmmoitemsforge.socket: true
+      tistmmoitemsforge.gemstone: true
+      tistmmoitemsforge.reload: true
