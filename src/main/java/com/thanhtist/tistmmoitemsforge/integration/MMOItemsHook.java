@@ -184,8 +184,9 @@ public final class MMOItemsHook {
         int index = 1;
         for (GemstoneData gem : data.getGems()) {
             String gemName = gem.getName() != null && !gem.getName().isBlank() ? gem.getName() : "Gem Stone";
-            String color = gem.getColour() != null && !gem.getColour().isBlank()
-                    ? gem.getColour()
+            String rawColor = gem.getSocketColor();
+            String color = rawColor != null && !rawColor.isBlank()
+                    ? rawColor
                     : GemSocketsData.getUncoloredGemSlot();
             String gemId = gem.getMMOItemID() != null ? gem.getMMOItemID() : "";
             result.add(SocketSlotInfo.filled(index++, color, gemName, gemId));
