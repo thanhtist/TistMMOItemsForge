@@ -9,13 +9,11 @@ import net.Indyuce.mmoitems.api.Type;
 import net.Indyuce.mmoitems.api.UpgradeTemplate;
 import net.Indyuce.mmoitems.api.interaction.GemStone;
 import net.Indyuce.mmoitems.api.item.mmoitem.LiveMMOItem;
-import net.Indyuce.mmoitems.api.item.mmoitem.MMOItem;
 import net.Indyuce.mmoitems.stat.data.GemSocketsData;
 import net.Indyuce.mmoitems.stat.data.GemstoneData;
 import net.Indyuce.mmoitems.stat.data.UpgradeData;
 import net.Indyuce.mmoitems.stat.type.ItemStat;
 import net.Indyuce.mmoitems.stat.type.StatHistory;
-import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.Player;
@@ -540,7 +538,7 @@ public final class MMOItemsHook {
         ItemStack extractedGemStack = null;
         if (returnGemItem) {
             try {
-                for (Pair<GemstoneData, MMOItem> pair : live.extractGemstones()) {
+                for (var pair : live.extractGemstones()) {
                     if (pair.getKey() != null && gemHistoricUuid.equals(pair.getKey().getHistoricUUID()) && pair.getValue() != null) {
                         ItemStack builtGem = pair.getValue().newBuilder().build();
                         if (builtGem != null && !builtGem.getType().isAir()) {
