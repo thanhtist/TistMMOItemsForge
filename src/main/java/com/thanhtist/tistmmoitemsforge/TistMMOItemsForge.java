@@ -17,6 +17,8 @@ import com.thanhtist.tistmmoitemsforge.integration.VaultHook;
 import com.thanhtist.tistmmoitemsforge.listener.GuiListener;
 import com.thanhtist.tistmmoitemsforge.socket.SocketManager;
 import com.thanhtist.tistmmoitemsforge.socket.SocketProcessor;
+import com.thanhtist.tistmmoitemsforge.unsocket.UnsocketManager;
+import com.thanhtist.tistmmoitemsforge.unsocket.UnsocketProcessor;
 import com.thanhtist.tistmmoitemsforge.upgrade.UpgradeManager;
 import com.thanhtist.tistmmoitemsforge.upgrade.UpgradeProcessor;
 import com.thanhtist.tistmmoitemsforge.util.EffectUtil;
@@ -42,6 +44,8 @@ public final class TistMMOItemsForge extends JavaPlugin {
     private SocketProcessor socketProcessor;
     private GemstoneManager gemstoneManager;
     private GemstoneProcessor gemstoneProcessor;
+    private UnsocketManager unsocketManager;
+    private UnsocketProcessor unsocketProcessor;
     private MenuManager menuManager;
     private CustomCommandManager customCommandManager;
 
@@ -113,6 +117,8 @@ public final class TistMMOItemsForge extends JavaPlugin {
         this.socketProcessor = new SocketProcessor(this, configManager, mmoItemsHook, economyManager);
         this.gemstoneManager = new GemstoneManager(configManager, messageManager, mmoItemsHook, economyManager);
         this.gemstoneProcessor = new GemstoneProcessor(this, configManager, mmoItemsHook, economyManager);
+        this.unsocketManager = new UnsocketManager(configManager, messageManager, mmoItemsHook, economyManager);
+        this.unsocketProcessor = new UnsocketProcessor(this, configManager, mmoItemsHook, economyManager);
         this.menuManager = new MenuManager(this);
 
         // Register PlaceholderAPI expansion (%tistforge_...%) if PlaceholderAPI is installed
@@ -238,6 +244,14 @@ public final class TistMMOItemsForge extends JavaPlugin {
 
     public GemstoneProcessor getGemstoneProcessor() {
         return gemstoneProcessor;
+    }
+
+    public UnsocketManager getUnsocketManager() {
+        return unsocketManager;
+    }
+
+    public UnsocketProcessor getUnsocketProcessor() {
+        return unsocketProcessor;
     }
 
     public MenuManager getMenuManager() {

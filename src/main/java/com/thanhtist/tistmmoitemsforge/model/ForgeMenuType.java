@@ -6,7 +6,8 @@ package com.thanhtist.tistmmoitemsforge.model;
 public enum ForgeMenuType {
     UPGRADE("upgrade"),
     SOCKET("socket"),
-    GEMSTONE("gemstone");
+    GEMSTONE("gemstone"),
+    UNSOCKET("unsocket");
 
     private final String id;
 

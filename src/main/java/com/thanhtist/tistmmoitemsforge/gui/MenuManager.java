@@ -39,6 +39,7 @@ public final class MenuManager {
             case UPGRADE -> new UpgradeMenu(plugin, player, plugin.getConfigManager().getUpgradeMenuConfig());
             case SOCKET -> new SocketMenu(plugin, player, plugin.getConfigManager().getSocketMenuConfig());
             case GEMSTONE -> new GemstoneMenu(plugin, player, plugin.getConfigManager().getGemstoneMenuConfig());
+            case UNSOCKET -> new UnsocketMenu(plugin, player, plugin.getConfigManager().getUnsocketMenuConfig());
         };
         openMenus.put(player.getUniqueId(), menu);
         menu.open();

@@ -309,6 +309,98 @@ public final class AnimationManager {
         }, 1L, stepInterval);
     }
 
+    /**
+     * Plays the Gem Extraction energy animation along `animation_path` for Unsocket GUI.
+     */
+    public void playGemExtractAnimation(
+            Player player,
+            Inventory inventory,
+            MenuConfig menuConfig,
+            ConfigManager.AnimationFeatureConfig animCfg,
+            Set<Integer> protectedSlots,
+            int targetSocketGuiSlot,
+            boolean success,
+            Runnable onFinishInteractive,
+            Runnable onImmediateFinalize
+    ) {
+        UUID playerId = player.getUniqueId();
+        abortAndFinalize(playerId);
+
+        if (!config.isAnimationMasterEnabled() || !animCfg.enabled()) {
+            effects.playSound(player, success ? "unsocket-success" : "unsocket-fail");
+            effects.spawnBurstParticles(player, success ? "unsocket-success" : "unsocket-fail", 20);
+            onFinishInteractive.run();
+            return;
+        }
+
+        List<Integer> path = menuConfig.getSlotList("animation_path");
+        int stepInterval = Math.max(1, animCfg.stepIntervalTicks());
+        int totalEnergySteps = Math.max(path.size() + 2, animCfg.durationTicks() / stepInterval);
+        int resultSteps = Math.max(4, animCfg.resultDisplayTicks() / stepInterval);
+
+        ActiveAnimation anim = new ActiveAnimation(onImmediateFinalize);
+        activeAnimations.put(playerId, anim);
+
+        final int[] step = {0};
+        final boolean[] burstTriggered = {false};
+
+        anim.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!player.isOnline()) {
+                abortAndFinalize(playerId);
+                return;
+            }
+
+            int current = step[0]++;
+            if (current < totalEnergySteps) {
+                double progress = (double) current / totalEnergySteps;
+                int activePathIdx = path.isEmpty() ? -1 : Math.min(path.size() - 1, (int) Math.floor(progress * path.size()));
+
+                ItemStack pulse = buildIcon(animCfg.charging(), 1);
+                ItemStack trail = buildIcon(animCfg.chargingAccent(), 1);
+
+                for (int i = 0; i < path.size(); i++) {
+                    int slot = path.get(i);
+                    if (isSafeSlot(slot, inventory, protectedSlots)) {
+                        if (i == activePathIdx) {
+                            inventory.setItem(slot, pulse);
+                        } else if (i < activePathIdx) {
+                            inventory.setItem(slot, trail);
+                        }
+                    }
+                }
+
+                float pitch = (float) (1.6 - progress * 0.7);
+                effects.playSound(player, "unsocket-tick", pitch);
+                if (current % 2 == 0) {
+                    effects.spawnRingParticles(player, "unsocket-energy", 0.9, 6);
+                }
+                return;
+            }
+
+            int resultStep = current - totalEnergySteps;
+            if (!burstTriggered[0]) {
+                burstTriggered[0] = true;
+                effects.playSound(player, success ? "unsocket-success" : "unsocket-fail");
+                effects.spawnBurstParticles(player, success ? "unsocket-success" : "unsocket-fail", 22);
+                if (isSafeSlot(targetSocketGuiSlot, inventory, protectedSlots)) {
+                    inventory.setItem(targetSocketGuiSlot, buildIcon(success ? animCfg.successAccent() : animCfg.failAccent(), 1));
+                }
+                ItemStack endPane = buildIcon(success ? animCfg.success() : animCfg.fail(), 1);
+                fillSlots(inventory, path, protectedSlots, endPane);
+            }
+
+            if (resultStep < resultSteps) {
+                return;
+            }
+
+            activeAnimations.remove(playerId);
+            anim.cancelTask();
+            if (anim.finalized.compareAndSet(false, true)) {
+                onFinishInteractive.run();
+            }
+        }, 1L, stepInterval);
+    }
+
     private ItemStack buildIcon(ConfigManager.AnimationIconSpec spec, int amount) {
         return ItemStackUtil.buildAnimationIcon(
                 spec.material(),

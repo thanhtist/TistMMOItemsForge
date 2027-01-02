@@ -71,6 +71,9 @@ public final class ForgePlaceholderExpansion extends PlaceholderExpansion {
             case "socket_material_name" ->
                     plugin.getConfigManager().resolveItemListNames(
                             plugin.getConfigManager().getSocketMaterials(), plugin.getMMOItemsHook(), sep, empty);
+            case "unsocket_material_name" ->
+                    plugin.getConfigManager().resolveItemListNames(
+                            plugin.getConfigManager().getUnsocketMaterials(), plugin.getMMOItemsHook(), sep, empty);
             case "upgrade_max_level" -> String.valueOf(plugin.getConfigManager().getUpgradeMaxLevel());
             case "socket_max_sockets" -> String.valueOf(plugin.getConfigManager().getSocketMaxSockets());
             case "gemstone_cost" -> plugin.getEconomyManager().format(
@@ -78,6 +81,12 @@ public final class ForgePlaceholderExpansion extends PlaceholderExpansion {
                     plugin.getEconomyManager().getEffectiveCost(
                             plugin.getConfigManager().isGemstoneEconomyEnabled(),
                             plugin.getConfigManager().getGemstoneCost()
+                    ));
+            case "unsocket_cost" -> plugin.getEconomyManager().format(
+                    plugin.getConfigManager().getUnsocketEconomyProvider(),
+                    plugin.getEconomyManager().getEffectiveCost(
+                            plugin.getConfigManager().isUnsocketEconomyEnabled(),
+                            plugin.getConfigManager().getUnsocketCost()
                     ));
             default -> null;
         };

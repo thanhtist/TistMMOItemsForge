@@ -47,6 +47,7 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
             case "upgrade" -> openGuiNoPerm(sender, ForgeMenuType.UPGRADE);
             case "socket" -> openGuiNoPerm(sender, ForgeMenuType.SOCKET);
             case "gemstone" -> openGuiNoPerm(sender, ForgeMenuType.GEMSTONE);
+            case "unsocket" -> openGuiNoPerm(sender, ForgeMenuType.UNSOCKET);
             case "reload" -> {
                 if (!sender.hasPermission(PERM_ADMIN)) {
                     plugin.getMessageManager().send(sender, "general.no-permission");
@@ -233,7 +234,7 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(List.of("upgrade", "socket", "gemstone"));
+            List<String> options = new ArrayList<>(List.of("upgrade", "socket", "gemstone", "unsocket"));
             if (sender.hasPermission(PERM_ADMIN)) {
                 options.add("admin");
                 options.add("reload");

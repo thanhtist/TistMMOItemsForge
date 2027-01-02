@@ -19,7 +19,7 @@ commands:
     aliases:
       - tforge
       - mmoitemsforge
-    usage: /tistforge <upgrade|socket|gemstone|admin|reload>
+    usage: /tistforge <upgrade|socket|gemstone|unsocket|admin|reload>
 
 permissions:
   tistmmoitemsforge.admin:

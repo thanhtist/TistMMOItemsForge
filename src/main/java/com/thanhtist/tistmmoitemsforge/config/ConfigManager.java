@@ -35,6 +35,11 @@ public final class ConfigManager {
         FALLBACK
     }
 
+    public enum UnsocketMode {
+        DESCENDING,
+        SELECT
+    }
+
     public record UpgradeLevelSpec(double successChance, int materialAmountOverride) {
     }
 
@@ -89,6 +94,7 @@ public final class ConfigManager {
     private AnimationFeatureConfig upgradeAnimConfig;
     private AnimationFeatureConfig socketAnimConfig;
     private AnimationFeatureConfig gemstoneAnimConfig;
+    private AnimationFeatureConfig unsocketAnimConfig;
 
     // Upgrade config
     private int upgradeMaxLevel;
@@ -140,10 +146,24 @@ public final class ConfigManager {
     private EconomyProviderType gemstoneEconomyProvider = EconomyProviderType.VAULT;
     private double gemstoneCost;
 
+    // Unsocket config
+    private UnsocketMode unsocketMode = UnsocketMode.SELECT;
+    private boolean unsocketReturnGem = true;
+    private boolean unsocketAutoSelectGem = true;
+    private double unsocketSuccessChance = 100.0;
+    private boolean unsocketDestroyGemOnFail = false;
+    private boolean unsocketMaterialEnabled = false;
+    private boolean unsocketMaterialConsumeOnFail = true;
+    private final Map<String, MMOItemRef> unsocketMaterials = new LinkedHashMap<>();
+    private boolean unsocketEconomyEnabled = true;
+    private EconomyProviderType unsocketEconomyProvider = EconomyProviderType.VAULT;
+    private double unsocketCost = 15000.0;
+
     // Menus
     private MenuConfig upgradeMenuConfig;
     private MenuConfig socketMenuConfig;
     private MenuConfig gemstoneMenuConfig;
+    private MenuConfig unsocketMenuConfig;
 
     public ConfigManager(JavaPlugin plugin, EffectUtil effectUtil) {
         this.plugin = plugin;
@@ -156,27 +176,33 @@ public final class ConfigManager {
         saveDefaultIfMissing("upgrades.yml");
         saveDefaultIfMissing("socket.yml");
         saveDefaultIfMissing("gemstone.yml");
+        saveDefaultIfMissing("unsocket.yml");
         saveDefaultIfMissing("menus/upgrade.yml");
         saveDefaultIfMissing("menus/socket.yml");
         saveDefaultIfMissing("menus/gemstone.yml");
+        saveDefaultIfMissing("menus/unsocket.yml");
 
         YamlConfiguration mainYaml = loadYaml("config.yml");
         YamlConfiguration upgradesYaml = loadYaml("upgrades.yml");
         YamlConfiguration socketYaml = loadYaml("socket.yml");
         YamlConfiguration gemstoneYaml = loadYaml("gemstone.yml");
+        YamlConfiguration unsocketYaml = loadYaml("unsocket.yml");
         YamlConfiguration upgradeMenuYaml = loadYaml("menus/upgrade.yml");
         YamlConfiguration socketMenuYaml = loadYaml("menus/socket.yml");
         YamlConfiguration gemstoneMenuYaml = loadYaml("menus/gemstone.yml");
+        YamlConfiguration unsocketMenuYaml = loadYaml("menus/unsocket.yml");
 
         loadMainConfig(mainYaml);
         loadUpgradesConfig(upgradesYaml);
         loadSocketConfig(socketYaml);
         loadGemstoneConfig(gemstoneYaml);
+        loadUnsocketConfig(unsocketYaml);
 
         Logger logger = plugin.getLogger();
         this.upgradeMenuConfig = MenuConfig.load("menus/upgrade.yml", upgradeMenuYaml, logger);
         this.socketMenuConfig = MenuConfig.load("menus/socket.yml", socketMenuYaml, logger);
         this.gemstoneMenuConfig = MenuConfig.load("menus/gemstone.yml", gemstoneMenuYaml, logger);
+        this.unsocketMenuConfig = MenuConfig.load("menus/unsocket.yml", unsocketMenuYaml, logger);
 
         if (validateMmoItemsOnLoad && mmoItemsHook != null && mmoItemsHook.isReady()) {
             validateConfiguredMMOItems(mmoItemsHook);
@@ -207,6 +233,7 @@ public final class ConfigManager {
         this.customGuiCommands.put(ForgeMenuType.UPGRADE, readCommandList(yaml, "commands.upgrade"));
         this.customGuiCommands.put(ForgeMenuType.SOCKET, readCommandList(yaml, "commands.socket"));
         this.customGuiCommands.put(ForgeMenuType.GEMSTONE, readCommandList(yaml, "commands.gemstone"));
+        this.customGuiCommands.put(ForgeMenuType.UNSOCKET, readCommandList(yaml, "commands.unsocket"));
 
         this.economyEnabled = yaml.getBoolean("economy.enabled", true);
         this.defaultEconomyProvider = EconomyProviderType.parse(yaml.getString("economy.provider", "VAULT"), EconomyProviderType.VAULT);
@@ -233,6 +260,7 @@ public final class ConfigManager {
                 "RED_STAINED_GLASS_PANE", "&c&l✖ THẤT BẠI",
                 "GRAY_STAINED_GLASS_PANE", "&8...");
         this.gemstoneAnimConfig = parseGemAnimConfig(yaml.getConfigurationSection("animation.gemstone"));
+        this.unsocketAnimConfig = parseUnsocketAnimConfig(yaml.getConfigurationSection("animation.unsocket"));
 
         effectUtil.load(yaml.getConfigurationSection("sounds"), yaml.getConfigurationSection("particles"));
     }
@@ -293,6 +321,32 @@ public final class ConfigManager {
                 parseAnimIcon(sec, "success", "LIME_STAINED_GLASS_PANE", "&a&l✔ HOÀN TẤT!", true, false),
                 parseAnimIcon(sec, "success-socket", "EMERALD", "&a&l✦ ĐÃ KHẢM NGỌC! ✦", true, false),
                 parseAnimIcon(sec, "fail", "RED_STAINED_GLASS_PANE", "&c&l✖ THẤT BẠI", false, false),
+                parseAnimIcon(sec, "fail-accent", "GRAY_STAINED_GLASS_PANE", "&8...", false, false)
+        );
+    }
+
+    private AnimationFeatureConfig parseUnsocketAnimConfig(ConfigurationSection sec) {
+        if (sec == null) {
+            return new AnimationFeatureConfig(true, 24, 2, 20,
+                    new AnimationIconSpec("BLACK_STAINED_GLASS_PANE", 0, " ", List.of(), false, false),
+                    new AnimationIconSpec("ORANGE_STAINED_GLASS_PANE", 0, "&6&l⚡ Đang Tách Ngọc... ⚡", List.of(), true, false),
+                    new AnimationIconSpec("YELLOW_STAINED_GLASS_PANE", 0, "&e✦", List.of(), false, false),
+                    new AnimationIconSpec("LIME_STAINED_GLASS_PANE", 0, "&a&l✔ ĐÃ GỠ NGỌC!", List.of(), true, false),
+                    new AnimationIconSpec("LIGHT_GRAY_STAINED_GLASS_PANE", 0, "&a◇ Ô Ngọc Trống", List.of(), true, false),
+                    new AnimationIconSpec("RED_STAINED_GLASS_PANE", 0, "&c&l✖ GỠ NGỌC THẤT BẠI", List.of(), false, false),
+                    new AnimationIconSpec("GRAY_STAINED_GLASS_PANE", 0, "&8...", List.of(), false, false));
+        }
+        return new AnimationFeatureConfig(
+                sec.getBoolean("enabled", true),
+                Math.max(4, sec.getInt("duration-ticks", 24)),
+                Math.max(1, sec.getInt("step-interval-ticks", 2)),
+                Math.max(4, sec.getInt("result-display-ticks", 20)),
+                parseAnimIcon(sec, "background", "BLACK_STAINED_GLASS_PANE", " ", false, false),
+                parseAnimIcon(sec, "energy", "ORANGE_STAINED_GLASS_PANE", "&6&l⚡ Đang Tách Ngọc... ⚡", true, false),
+                parseAnimIcon(sec, "energy-trail", "YELLOW_STAINED_GLASS_PANE", "&e✦", false, false),
+                parseAnimIcon(sec, "success", "LIME_STAINED_GLASS_PANE", "&a&l✔ ĐÃ GỠ NGỌC!", true, false),
+                parseAnimIcon(sec, "success-socket", "LIGHT_GRAY_STAINED_GLASS_PANE", "&a◇ Ô Ngọc Trống", true, false),
+                parseAnimIcon(sec, "fail", "RED_STAINED_GLASS_PANE", "&c&l✖ GỠ NGỌC THẤT BẠI", false, false),
                 parseAnimIcon(sec, "fail-accent", "GRAY_STAINED_GLASS_PANE", "&8...", false, false)
         );
     }
@@ -504,6 +558,27 @@ public final class ConfigManager {
         this.gemstoneCost = Math.max(0.0, yaml.getDouble("gemstone.economy.cost", 10000.0));
     }
 
+    private void loadUnsocketConfig(YamlConfiguration yaml) {
+        String rawMode = yaml.getString("unsocket.mode", "SELECT");
+        this.unsocketMode = "DESCENDING".equalsIgnoreCase(rawMode != null ? rawMode.trim() : "")
+                ? UnsocketMode.DESCENDING
+                : UnsocketMode.SELECT;
+        this.unsocketReturnGem = yaml.getBoolean("unsocket.return-gem", true);
+        this.unsocketAutoSelectGem = yaml.getBoolean("unsocket.auto-select-gem", true);
+        this.unsocketSuccessChance = clampChance(yaml.getDouble("unsocket.success-chance", 100.0));
+        this.unsocketDestroyGemOnFail = yaml.getBoolean("unsocket.destroy-gem-on-fail", false);
+
+        this.unsocketMaterialEnabled = yaml.getBoolean("unsocket.material.enabled", false);
+        this.unsocketMaterialConsumeOnFail = yaml.getBoolean("unsocket.material.consume-on-fail", true);
+        this.unsocketMaterials.clear();
+        parseItemMap(yaml.getConfigurationSection("unsocket.material.items"), unsocketMaterials, 0.0, "unsocket.yml -> unsocket.material.items");
+
+        this.unsocketEconomyEnabled = yaml.getBoolean("unsocket.economy.enabled", true);
+        this.unsocketEconomyProvider = EconomyProviderType.parse(
+                yaml.getString("unsocket.economy.provider", ""), defaultEconomyProvider);
+        this.unsocketCost = Math.max(0.0, yaml.getDouble("unsocket.economy.cost", 15000.0));
+    }
+
     private void parseItemMap(ConfigurationSection section, Map<String, MMOItemRef> target, double defaultBonus, String path) {
         if (section == null) {
             return;
@@ -537,6 +612,9 @@ public final class ConfigManager {
         allRefs.addAll(protectionScrolls.values());
         if (socketMaterialEnabled) {
             allRefs.addAll(socketMaterials.values());
+        }
+        if (unsocketMaterialEnabled) {
+            allRefs.addAll(unsocketMaterials.values());
         }
         for (MMOItemRef ref : allRefs) {
             if (!mmoItemsHook.itemExists(ref)) {
@@ -624,7 +702,8 @@ public final class ConfigManager {
         }
         return (upgradeEconomyEnabled && upgradeEconomyProvider == provider)
                 || (socketEconomyEnabled && socketEconomyProvider == provider)
-                || (gemstoneEconomyEnabled && gemstoneEconomyProvider == provider);
+                || (gemstoneEconomyEnabled && gemstoneEconomyProvider == provider)
+                || (unsocketEconomyEnabled && unsocketEconomyProvider == provider);
     }
 
     public boolean isAnimationMasterEnabled() {
@@ -641,6 +720,10 @@ public final class ConfigManager {
 
     public AnimationFeatureConfig getGemstoneAnimConfig() {
         return gemstoneAnimConfig;
+    }
+
+    public AnimationFeatureConfig getUnsocketAnimConfig() {
+        return unsocketAnimConfig;
     }
 
     public int getUpgradeMaxLevel() {
@@ -928,6 +1011,57 @@ public final class ConfigManager {
         return gemstoneCost;
     }
 
+    public UnsocketMode getUnsocketMode() {
+        return unsocketMode;
+    }
+
+    public boolean isUnsocketReturnGem() {
+        return unsocketReturnGem;
+    }
+
+    public boolean isUnsocketAutoSelectGem() {
+        return unsocketAutoSelectGem;
+    }
+
+    public double getUnsocketSuccessChance() {
+        return unsocketSuccessChance;
+    }
+
+    public boolean isUnsocketDestroyGemOnFail() {
+        return unsocketDestroyGemOnFail;
+    }
+
+    public boolean isUnsocketMaterialEnabled() {
+        return unsocketMaterialEnabled;
+    }
+
+    public boolean isUnsocketMaterialConsumeOnFail() {
+        return unsocketMaterialConsumeOnFail;
+    }
+
+    public Collection<MMOItemRef> getUnsocketMaterials() {
+        return Collections.unmodifiableCollection(unsocketMaterials.values());
+    }
+
+    public MMOItemRef matchUnsocketMaterial(String typeId, String itemId) {
+        if (!unsocketMaterialEnabled || typeId == null || itemId == null) {
+            return null;
+        }
+        return unsocketMaterials.get(typeId.toUpperCase(Locale.ROOT) + ":" + itemId.toUpperCase(Locale.ROOT));
+    }
+
+    public boolean isUnsocketEconomyEnabled() {
+        return unsocketEconomyEnabled;
+    }
+
+    public EconomyProviderType getUnsocketEconomyProvider() {
+        return unsocketEconomyProvider;
+    }
+
+    public double getUnsocketCost() {
+        return unsocketCost;
+    }
+
     public MenuConfig getUpgradeMenuConfig() {
         return upgradeMenuConfig;
     }
@@ -938,5 +1072,9 @@ public final class ConfigManager {
 
     public MenuConfig getGemstoneMenuConfig() {
         return gemstoneMenuConfig;
+    }
+
+    public MenuConfig getUnsocketMenuConfig() {
+        return unsocketMenuConfig;
     }
 }

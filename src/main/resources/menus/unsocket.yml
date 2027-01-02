@@ -1,0 +1,187 @@
+# ==============================================================
+# TistMMOItemsForge - Gem Unsocketing Menu Configuration (menus/unsocket.yml)
+# ==============================================================
+# Supported Placeholders:
+#   %item_name%, %mode%, %socket_count%, %filled_sockets%, %empty_sockets%,
+#   %target_socket%, %target_gem_name%, %target_socket_color%,
+#   %chance%, %return_gem%, %cost%, %balance%,
+#   %req_name%, %req_amount%, %cur_amount%, %status%
+# Socket Slot Placeholders:
+#   %slot_index%, %socket_color%, %gem_name%, %gem_id%
+
+menu:
+  title: "&#FF7744&l✦ &8Gỡ Ngọc Trang Bị"
+  size: 54
+
+  slots:
+    item: 22
+    # Chỉ hoạt động khi unsocket.material.enabled: true trong unsocket.yml
+    material: 31
+    # Hàng hiển thị các ô ngọc (click chọn ô đã khảm khi unsocket.mode: SELECT)
+    sockets: [11, 12, 13, 14, 15]
+    info: 4
+    cancel: 38
+    confirm: 40
+    close: 42
+    # Đường hiệu ứng tách năng lượng ngọc
+    animation_path: [20, 21, 23, 24]
+
+  filler:
+    enabled: true
+    material: BLACK_STAINED_GLASS_PANE
+    custom-model-data: 0
+    amount: 1
+    hide-tooltip: true
+    name: " "
+    lore: []
+
+  buttons:
+    # Placeholder icon đặt trực tiếp trong ô trống
+    slot-item:
+      enabled: true
+      material: DIAMOND_SWORD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&e&lVật Phẩm Gỡ Ngọc"
+      lore:
+        - "&7Đặt trang bị MMOItems đã khảm ngọc vào đây."
+        - "&8(Click chuột trái để đặt hoặc lấy lại)"
+
+    slot-material:
+      enabled: true
+      material: PAPER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&d&lVật Phẩm Hỗ Trợ Gỡ Ngọc"
+      lore:
+        - "&7Đặt %req_name% &7vào đây."
+        - "&7Số lượng yêu cầu: &e%req_amount%"
+        - "&8(Chỉ yêu cầu khi bật trong unsocket.yml)"
+
+    info:
+      enabled: true
+      material: BOOK
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&#FF9955&lThông Tin Gỡ Ngọc"
+      lore:
+        - "&8&m------------------------------"
+        - "&7Trang bị: &f%item_name%"
+        - "&7Chế độ gỡ: %mode%"
+        - "&7Tổng lỗ ngọc: &e%socket_count% &7(Đã khảm: &d%filled_sockets%&7, Trống: &a%empty_sockets%&7)"
+        - "&7Ô ngọc mục tiêu: &b%target_socket%"
+        - "&7Ngọc sẽ gỡ: &f%target_gem_name%"
+        - "&7Kết quả ngọc: %return_gem%"
+        - "&7Tỷ lệ thành công: &a&l%chance%%"
+        - "&7Chi phí: &6%cost%"
+        - "&7Số dư: &e%balance%"
+        - "&8&m------------------------------"
+        - "&7Trạng thái: %status%"
+
+    socket-filled:
+      enabled: true
+      material: EMERALD
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&d✦ Lỗ Ngọc #%slot_index% &7(Đã Khảm)"
+      lore:
+        - "&7Ngọc đã khảm: &f%gem_name%"
+        - "&7Màu lỗ: &b%socket_color%"
+        - "&eNhấn để chọn gỡ viên ngọc này! &7(Chế độ Chọn ô)"
+
+    socket-filled-selected:
+      enabled: true
+      material: NETHER_STAR
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&6&l◆ SẼ GỠ: Lỗ Ngọc #%slot_index%"
+      lore:
+        - "&7Ngọc mục tiêu: &f%gem_name%"
+        - "&7Màu lỗ: &b%socket_color%"
+        - "&aSẵn sàng gỡ viên ngọc này khỏi trang bị!"
+
+    socket-empty:
+      enabled: true
+      material: LIGHT_GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&7◇ Lỗ Ngọc Trống #%slot_index%"
+      lore:
+        - "&7Màu lỗ ngọc: &b%socket_color%"
+        - "&8Ô này hiện đang trống."
+
+    socket-locked:
+      enabled: true
+      material: IRON_BARS
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&8✖ Chưa Mở Lỗ #%slot_index%"
+      lore:
+        - "&7Trang bị chưa có lỗ ngọc này."
+
+    confirm-ready:
+      enabled: true
+      material: LIME_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: true
+      name: "&a&l✔ XÁC NHẬN GỠ NGỌC"
+      lore:
+        - "&7Gỡ &f%target_gem_name% &7tại &b%target_socket%&7."
+        - ""
+        - "&7Chế độ: %mode%"
+        - "&7Kết quả: %return_gem%"
+        - "&7Tỷ lệ: &a&l%chance%%"
+        - "&7Chi phí: &6%cost%"
+
+    confirm-disabled:
+      enabled: true
+      material: RED_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&l✖ CHƯA THỂ GỠ NGỌC"
+      lore:
+        - "&7Trạng thái: %status%"
+        - ""
+        - "&7Chi phí dự kiến: &6%cost%"
+        - "&7Số dư hiện có: &e%balance%"
+
+    cancel:
+      enabled: true
+      material: ORANGE_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&6&l↺ HOÀN TRẢ VẬT PHẨM"
+      lore:
+        - "&7Lấy lại trang bị về túi đồ của bạn."
+
+    close:
+      enabled: true
+      material: BARRIER
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      name: "&c&lĐÓNG GIAO DIỆN"
+      lore:
+        - "&7Đóng menu và trả lại toàn bộ vật phẩm."
+
+  decorations:
+    border_accent:
+      enabled: true
+      slots: [0, 1, 2, 3, 5, 6, 7, 8, 45, 46, 47, 48, 49, 50, 51, 52, 53]
+      material: GRAY_STAINED_GLASS_PANE
+      custom-model-data: 0
+      amount: 1
+      glow: false
+      hide-tooltip: true
+      name: " "
+      lore: []

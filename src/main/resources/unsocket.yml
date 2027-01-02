@@ -1,0 +1,45 @@
+# ==============================================================
+# TistMMOItemsForge - Gem Unsocketing Configuration (unsocket.yml)
+# ==============================================================
+# Gỡ Gem Stone đã khảm bằng API chính thức của MMOItems (removeGemStone + extractGemstones),
+# khôi phục lại ô ngọc trống và hoàn trả đúng chỉ số gốc của trang bị.
+
+unsocket:
+  # ============================================================
+  # Chế độ gỡ ngọc (Chọn 1 trong 2 chế độ):
+  #   DESCENDING (Cách 1): Tự động gỡ ngọc theo thứ tự giảm dần (gỡ viên cuối cùng trước: #5 -> #4 -> #3 -> #2 -> #1).
+  #   SELECT     (Cách 2): Cho phép người chơi click chọn ô ngọc đã khảm tùy ý trên GUI để gỡ.
+  # ============================================================
+  mode: SELECT
+
+  # Có trả lại viên Gem Stone đã gỡ về túi đồ người chơi không?
+  # true  = hoàn trả đúng viên Gem Stone gốc (giữ nguyên chỉ số đã roll)
+  # false = phá hủy viên ngọc, chỉ trả lại ô ngọc trống trên trang bị
+  return-gem: true
+
+  # Ở chế độ SELECT: tự động chọn sẵn viên ngọc cuối cùng khi đặt trang bị vào GUI
+  auto-select-gem: true
+
+  # Tỷ lệ gỡ ngọc thành công (%) — đặt 100.0 để luôn thành công
+  success-chance: 100.0
+
+  # Chỉ áp dụng nếu success-chance < 100.0:
+  # true  = thất bại sẽ phá hủy viên ngọc (trang bị vẫn giữ nguyên)
+  # false = thất bại vẫn giữ nguyên cả trang bị lẫn viên ngọc
+  destroy-gem-on-fail: false
+
+  # Vật phẩm hỗ trợ gỡ ngọc tùy chọn (mặc định tắt)
+  material:
+    enabled: false
+    consume-on-fail: true
+    items:
+      unsocket_scroll:
+        type: MATERIAL
+        id: UNSOCKET_SCROLL
+        amount: 1
+
+  # Chi phí tiền tệ độc lập cho GUI Gỡ Ngọc (hỗ trợ VAULT hoặc PLAYERPOINTS)
+  economy:
+    enabled: true
+    provider: VAULT
+    cost: 15000

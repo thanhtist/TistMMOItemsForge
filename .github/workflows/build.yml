@@ -46,6 +46,8 @@ jobs:
           jar tf "$JAR" | grep -q "menus/upgrade.yml"
           jar tf "$JAR" | grep -q "menus/socket.yml"
           jar tf "$JAR" | grep -q "menus/gemstone.yml"
+          jar tf "$JAR" | grep -q "menus/unsocket.yml"
+          jar tf "$JAR" | grep -q "unsocket.yml"
           echo "JAR validation passed."
 
       - name: Upload JAR to GitHub Actions Artifacts

@@ -9,11 +9,13 @@ import net.Indyuce.mmoitems.api.Type;
 import net.Indyuce.mmoitems.api.UpgradeTemplate;
 import net.Indyuce.mmoitems.api.interaction.GemStone;
 import net.Indyuce.mmoitems.api.item.mmoitem.LiveMMOItem;
+import net.Indyuce.mmoitems.api.item.mmoitem.MMOItem;
 import net.Indyuce.mmoitems.stat.data.GemSocketsData;
 import net.Indyuce.mmoitems.stat.data.GemstoneData;
 import net.Indyuce.mmoitems.stat.data.UpgradeData;
 import net.Indyuce.mmoitems.stat.type.ItemStat;
 import net.Indyuce.mmoitems.stat.type.StatHistory;
+import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.Player;
@@ -23,6 +25,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Official MMOItems 6.10.1+ & MythicLib 1.7.1+ integration layer.
@@ -31,6 +34,15 @@ import java.util.Locale;
 public final class MMOItemsHook {
 
     public record GemApplyOutcome(boolean success, boolean rejected, ItemStack resultItem) {
+    }
+
+    public record GemUnsocketOutcome(
+            boolean success,
+            ItemStack updatedItem,
+            ItemStack extractedGem,
+            String gemName,
+            String socketColor
+    ) {
     }
 
     private String mmoItemsVersion = "Not Installed";
@@ -190,7 +202,7 @@ public final class MMOItemsHook {
                     ? rawColor
                     : GemSocketsData.getUncoloredGemSlot();
             String gemId = gem.getMMOItemID() != null ? gem.getMMOItemID() : "";
-            result.add(SocketSlotInfo.filled(index++, color, gemName, gemId));
+            result.add(SocketSlotInfo.filled(index++, color, gemName, gemId, gem.getHistoricUUID()));
         }
         for (String emptyColor : data.getEmptySlots()) {
             String displayColor = emptyColor != null && !emptyColor.isBlank()
@@ -486,5 +498,79 @@ public final class MMOItemsHook {
         }
         output.setAmount(targetItem.getAmount());
         return new GemApplyOutcome(true, false, output);
+    }
+
+    /**
+     * Removes a specific socketed Gem Stone using MMOItems' official removeGemStone & extractGemstones APIs.
+     * Restores the original empty socket color, purges the gem's StatHistory modifiers cleanly,
+     * and optionally returns the exact original Gem Stone ItemStack (preserving its rolled stats).
+     */
+    public GemUnsocketOutcome unsocketGemStone(ItemStack original, UUID gemHistoricUuid, boolean returnGemItem) {
+        if (original == null || original.getType().isAir() || gemHistoricUuid == null) {
+            return new GemUnsocketOutcome(false, null, null, "", "");
+        }
+        ItemStack working = original.clone();
+        LiveMMOItem live = toLiveMMOItem(working);
+        if (live == null) {
+            return new GemUnsocketOutcome(false, null, null, "", "");
+        }
+
+        GemSocketsData socketData = getGemSocketsData(live);
+        if (socketData == null || socketData.getGems().isEmpty()) {
+            return new GemUnsocketOutcome(false, null, null, "", "");
+        }
+
+        GemstoneData targetGem = null;
+        for (GemstoneData gem : socketData.getGems()) {
+            if (gemHistoricUuid.equals(gem.getHistoricUUID())) {
+                targetGem = gem;
+                break;
+            }
+        }
+        if (targetGem == null) {
+            return new GemUnsocketOutcome(false, null, null, "", "");
+        }
+
+        String gemName = targetGem.getName() != null && !targetGem.getName().isBlank() ? targetGem.getName() : "Gem Stone";
+        String socketColor = targetGem.getSocketColor() != null && !targetGem.getSocketColor().isBlank()
+                ? targetGem.getSocketColor()
+                : GemSocketsData.getUncoloredGemSlot();
+
+        // Extract the exact original gem ItemStack (with original rolled stats) BEFORE removing it from live item
+        ItemStack extractedGemStack = null;
+        if (returnGemItem) {
+            try {
+                for (Pair<GemstoneData, MMOItem> pair : live.extractGemstones()) {
+                    if (pair.getKey() != null && gemHistoricUuid.equals(pair.getKey().getHistoricUUID()) && pair.getValue() != null) {
+                        ItemStack builtGem = pair.getValue().newBuilder().build();
+                        if (builtGem != null && !builtGem.getType().isAir()) {
+                            builtGem.setAmount(1);
+                            extractedGemStack = builtGem;
+                        }
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Fallback below if template reconstruction fails
+            }
+            if (extractedGemStack == null && targetGem.getMMOItemType() != null && targetGem.getMMOItemID() != null) {
+                ItemStack fallbackGem = getItemStack(targetGem.getMMOItemType(), targetGem.getMMOItemID());
+                if (fallbackGem != null && !fallbackGem.getType().isAir()) {
+                    fallbackGem = fallbackGem.clone();
+                    fallbackGem.setAmount(1);
+                    extractedGemStack = fallbackGem;
+                }
+            }
+        }
+
+        // Remove the gem via official MMOItems API (reverts StatHistory & restores empty socket color)
+        live.removeGemStone(targetGem.getHistoricUUID(), targetGem.getSocketColor());
+
+        ItemStack built = live.newBuilder().build();
+        if (built == null || built.getType().isAir()) {
+            return new GemUnsocketOutcome(false, null, null, gemName, socketColor);
+        }
+        built.setAmount(original.getAmount());
+        return new GemUnsocketOutcome(true, built, extractedGemStack, gemName, socketColor);
     }
 }

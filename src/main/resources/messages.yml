@@ -16,6 +16,7 @@ general:
     - "&e/tforge upgrade &7- Mở giao diện Nâng cấp trang bị"
     - "&e/tforge socket &7- Mở giao diện Đục lỗ ngọc"
     - "&e/tforge gemstone &7- Mở giao diện Khảm ngọc"
+    - "&e/tforge unsocket &7- Mở giao diện Gỡ ngọc"
     - "&8&m----------------------------------------"
   usage-admin:
     - "&c/tforge reload &7- Tải lại toàn bộ cấu hình plugin"
@@ -72,6 +73,22 @@ gemstone:
   stack-not-allowed: "%prefix%&cChỉ có thể khảm ngọc lên từng trang bị một (số lượng = 1)!"
   socket-selected: "%prefix%&aĐã chọn lỗ ngọc trống #%slot_index% &7(&b%socket_color%&7)."
   success: "%prefix%&a&lKHẢM NGỌC THÀNH CÔNG! &fĐã khảm %gem_name% &fvào %item_name%&f!"
+
+unsocket:
+  missing-item: "%prefix%&cVui lòng đặt trang bị MMOItems cần gỡ ngọc!"
+  invalid-mmoitem: "%prefix%&cVật phẩm này không phải là trang bị MMOItems hợp lệ!"
+  stack-not-allowed: "%prefix%&cChỉ có thể gỡ ngọc cho từng trang bị một (số lượng = 1)!"
+  no-filled-gem: "%prefix%&cTrang bị này chưa khảm viên ngọc nào để gỡ!"
+  no-gem-selected: "%prefix%&eHãy chọn một ô ngọc đã khảm trên giao diện để gỡ!"
+  descending-mode-locked: "%prefix%&eMáy chủ đang dùng chế độ tự động gỡ theo thứ tự giảm dần (gỡ viên cuối cùng trước)."
+  missing-material: "%prefix%&cVui lòng đặt vật phẩm hỗ trợ gỡ ngọc!"
+  invalid-material: "%prefix%&cVật phẩm hỗ trợ gỡ ngọc không hợp lệ!"
+  not-enough-material: "%prefix%&cKhông đủ vật phẩm gỡ ngọc! Cần &e%req_amount% &c(Hiện có: &f%cur_amount%&c)."
+  gem-selected: "%prefix%&aĐã chọn gỡ &f%gem_name% &atại lỗ ngọc #%slot_index% &7(&b%socket_color%&7)."
+  success-returned: "%prefix%&a&lGỠ NGỌC THÀNH CÔNG! &fĐã gỡ %gem_name% &fkhỏi %item_name% &fvà hoàn trả ngọc về túi đồ!"
+  success-destroyed: "%prefix%&a&lGỠ NGỌC THÀNH CÔNG! &fĐã xóa %gem_name% &fkhỏi %item_name% &fvà mở lại ô ngọc trống!"
+  fail-keep: "%prefix%&c&lTHẤT BẠI! &fGỡ ngọc không thành công. Trang bị và viên ngọc vẫn được giữ nguyên."
+  fail-destroy-gem: "%prefix%&c&lTHẤT BẠI! &fViên ngọc %gem_name% &cđã bị vỡ trong quá trình gỡ!"
 
 admin:
   usage:
@@ -192,3 +209,27 @@ placeholders:
     economy-unavailable: "&cHệ thống tiền tệ chưa sẵn sàng"
     not-enough-money: "&cKhông đủ tiền (%cost%)"
     ready: "&aSẵn sàng khảm ngọc (100% thành công)!"
+
+  # Hiển thị cho %mode% trong GUI Gỡ Ngọc
+  unsocket-mode:
+    descending: "&eTự động giảm dần"
+    select: "&bChọn ô tùy ý"
+
+  # Hiển thị cho %return_gem% trong GUI Gỡ Ngọc
+  return-gem:
+    "yes": "&aHoàn trả ngọc"
+    "no": "&cPhá hủy ngọc"
+
+  # Hiển thị cho placeholder %status% trong GUI Gỡ Ngọc
+  unsocket-status:
+    missing-item: "&7Đặt trang bị cần gỡ ngọc"
+    stack-not-allowed: "&cChỉ gỡ ngọc cho từng trang bị (số lượng = 1)"
+    invalid-mmoitem: "&cKhông phải trang bị MMOItems"
+    no-filled-gem: "&cTrang bị này chưa khảm viên ngọc nào!"
+    no-gem-selected: "&eHãy chọn một ô ngọc đã khảm ở hàng trên"
+    missing-material: "&eHãy đặt vật phẩm hỗ trợ gỡ ngọc"
+    invalid-material: "&cVật phẩm gỡ ngọc không hợp lệ"
+    not-enough-material: "&cKhông đủ vật phẩm gỡ ngọc (%cur%/%req%)"
+    economy-unavailable: "&cHệ thống tiền tệ chưa sẵn sàng"
+    not-enough-money: "&cKhông đủ tiền (%cost%)"
+    ready: "&aSẵn sàng gỡ ngọc!"
