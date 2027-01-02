@@ -64,6 +64,27 @@ public final class MessageManager {
         sender.sendMessage(TextUtil.parse(TextUtil.applyPlaceholders(raw, player, merged)));
     }
 
+    public void sendWithFallback(CommandSender sender, String path, String fallback, Map<String, String> placeholders) {
+        if (sender == null) {
+            return;
+        }
+        String raw = (yaml != null && path != null && !path.isBlank()) ? yaml.getString(path) : null;
+        if (raw == null || raw.isEmpty()) {
+            raw = fallback;
+        }
+        if (raw == null || raw.isEmpty()) {
+            return;
+        }
+        Player player = sender instanceof Player p ? p : null;
+        Map<String, String> merged = new HashMap<>();
+        merged.put("%prefix%", prefix);
+        merged.put("%version%", plugin.getPluginMeta().getVersion());
+        if (placeholders != null) {
+            merged.putAll(placeholders);
+        }
+        sender.sendMessage(TextUtil.parse(TextUtil.applyPlaceholders(raw, player, merged)));
+    }
+
     public String getRaw(String path, String fallback) {
         if (yaml == null) {
             return fallback;

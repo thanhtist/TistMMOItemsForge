@@ -111,6 +111,8 @@ admin:
   socket-updated: "%prefix%&aĐã cập nhật số ô ngọc trống của %item_name% &a(&e%player%&a): &f%old_sockets% &a➜ &b%new_sockets% &7(Tổng: %total_sockets% ô)."
   socket-updated-target: "%prefix%&aQuản trị viên đã cập nhật số ô ngọc trống của %item_name% &athành &b%new_sockets%&a."
   socket-nothing-to-remove: "%prefix%&eTrang bị của &f%player% &ehiện không có ô ngọc trống nào để xóa."
+  level-exceeds-max: "%prefix%&cKhông thể vượt quá cấp độ tối đa &e+%max_level%&c trong cấu hình! (Yêu cầu: &f+%requested%&c)"
+  socket-exceeds-max: "%prefix%&cKhông thể vượt quá giới hạn tối đa &e%max_sockets% &cô ngọc trong cấu hình! (Tổng yêu cầu: &f%requested%&c, Đã khảm: &b%filled_sockets%&c)"
 
 # ==============================================================
 # Customizable Placeholder Display Values (GUI & Status Placeholders)

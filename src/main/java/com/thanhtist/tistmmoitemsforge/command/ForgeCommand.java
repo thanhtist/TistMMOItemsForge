@@ -152,12 +152,15 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
 
         int oldLevel = 0;
         int minFloor = plugin.getConfigManager().getUpgradeMinLevel();
-        int fallbackMax = plugin.getConfigManager().getUpgradeMaxLevel();
+        int configMax = plugin.getConfigManager().getUpgradeMaxLevel();
+        int effectiveMax = configMax;
         String fallbackTemplate = null;
 
         if (upgradeData != null && upgradeData.getTemplate() != null) {
             oldLevel = Math.max(0, upgradeData.getLevel());
-            minFloor = Math.max(0, upgradeData.getMin());
+            minFloor = Math.max(minFloor, upgradeData.getMin());
+            int mmoMax = upgradeData.getMax();
+            effectiveMax = (mmoMax > 0) ? Math.min(configMax, mmoMax) : configMax;
         } else {
             String typeId = mmoItems.getTypeId(held);
             fallbackTemplate = plugin.getConfigManager().resolveAdminFallbackUpgradeTemplate(typeId);
@@ -167,15 +170,30 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
             }
         }
 
-        int newLevel = switch (action) {
-            case "add" -> oldLevel + amount;
-            case "remove" -> Math.max(minFloor, oldLevel - amount);
-            case "set" -> Math.max(minFloor, amount);
+        long requestedLevel = switch (action) {
+            case "add" -> (long) oldLevel + amount;
+            case "remove" -> Math.max(minFloor, (long) oldLevel - amount);
+            case "set" -> Math.max(minFloor, (long) amount);
             default -> oldLevel;
         };
 
-        int effectiveFallbackMax = Math.max(fallbackMax, newLevel);
-        ItemStack updated = mmoItems.applyUpgradeLevel(held, newLevel, fallbackTemplate, effectiveFallbackMax, minFloor);
+        if ((action.equals("add") || action.equals("set")) && requestedLevel > effectiveMax) {
+            plugin.getMessageManager().sendWithFallback(
+                    sender,
+                    "admin.level-exceeds-max",
+                    "%prefix%&cKhông thể vượt quá cấp độ tối đa &e+%max_level%&c trong cấu hình! (Yêu cầu: &f+%requested%&c)",
+                    Map.of(
+                            "%player%", target.getName(),
+                            "%requested%", String.valueOf(requestedLevel),
+                            "%current_level%", String.valueOf(oldLevel),
+                            "%max_level%", String.valueOf(effectiveMax)
+                    )
+            );
+            return;
+        }
+
+        int newLevel = (int) requestedLevel;
+        ItemStack updated = mmoItems.applyUpgradeLevel(held, newLevel, fallbackTemplate, effectiveMax, minFloor);
         if (updated == null || updated.getType().isAir()) {
             plugin.getMessageManager().send(sender, "admin.operation-failed");
             return;
@@ -198,10 +216,32 @@ public final class ForgeCommand implements CommandExecutor, TabCompleter {
         MMOItemsHook mmoItems = plugin.getMMOItemsHook();
         int oldEmpty = mmoItems.getEmptySocketCount(held);
         int filled = mmoItems.getFilledSocketCount(held);
+        int maxSockets = plugin.getConfigManager().getSocketMaxSockets();
 
         if (action.equals("remove") && oldEmpty <= 0) {
             plugin.getMessageManager().send(sender, "admin.socket-nothing-to-remove", Map.of("%player%", target.getName()));
             return;
+        }
+
+        if (action.equals("add") || action.equals("set")) {
+            long requestedTotal = action.equals("add")
+                    ? (long) filled + oldEmpty + amount
+                    : (long) filled + amount;
+            if (requestedTotal > maxSockets) {
+                plugin.getMessageManager().sendWithFallback(
+                        sender,
+                        "admin.socket-exceeds-max",
+                        "%prefix%&cKhông thể vượt quá giới hạn tối đa &e%max_sockets% &cô ngọc trong cấu hình! (Tổng yêu cầu: &f%requested%&c, Đã khảm: &b%filled_sockets%&c)",
+                        Map.of(
+                                "%player%", target.getName(),
+                                "%requested%", String.valueOf(requestedTotal),
+                                "%max_sockets%", String.valueOf(maxSockets),
+                                "%filled_sockets%", String.valueOf(filled),
+                                "%empty_sockets%", String.valueOf(oldEmpty)
+                        )
+                );
+                return;
+            }
         }
 
         ItemStack updated = switch (action) {
